@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>DDVector Yönetim</title>
+<style>
+:root{--bg:#0e0f11;--p:#16171a;--p2:#1e2024;--ln:#2b2d33;--tx:#ebe9e4;--mt:#8b8e96;--ok:#5fbf8f;--er:#e5646a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;background:var(--p2);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:#6b6e76}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-size:12px;color:var(--mt);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.06em}
+.btn{background:var(--tx);color:#111;border:0;border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer}
+.btn.g{background:var(--p2);color:var(--tx);border:1px solid var(--ln)}.btn.d{background:transparent;color:var(--er);border:1px solid #4a2428}
+.btn:disabled{opacity:.5;cursor:wait}.btn.s{padding:6px 11px;font-size:13px;border-radius:8px}
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.box{background:var(--p);border:1px solid var(--ln);border-radius:18px;padding:28px;width:100%;max-width:360px}
+.top{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--ln);position:sticky;top:0;background:rgba(14,15,17,.92);backdrop-filter:blur(8px);z-index:5;flex-wrap:wrap}
+.top b{font-size:17px;letter-spacing:.02em}.tabs{display:flex;gap:6px;flex:1}
+.tab{background:none;border:0;color:var(--mt);padding:8px 14px;border-radius:9px;cursor:pointer}
+.tab.on{background:var(--p2);color:var(--tx)}.badge{background:var(--er);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;margin-left:6px}
+main{max-width:1150px;margin:0 auto;padding:22px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.row>*{flex:1;min-width:140px}.row>.btn{flex:0 0 auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:16px}
+.card{background:var(--p);border:1px solid var(--ln);border-radius:14px;overflow:hidden}
+.card .im{aspect-ratio:4/3;background:var(--p2) center/cover;display:grid;place-items:center;color:var(--mt);font-size:13px}
+.card .bd{padding:12px 14px}.mt{color:var(--mt);font-size:13px}.acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.pill{font-size:11px;padding:2px 9px;border-radius:99px;border:1px solid var(--ln);color:var(--mt)}.pill.ok{color:var(--ok);border-color:#24493a}
+.stat{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:16px 18px}.stat b{font-size:30px;display:block;letter-spacing:-.02em}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:16px 0}
+.sip{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:14px 16px;margin-top:12px}
+.sip .h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.sip select{width:auto}.sip ul{margin:8px 0;padding-left:18px}
+dialog{background:var(--p);color:var(--tx);border:1px solid var(--ln);border-radius:18px;padding:24px;width:min(680px,94vw);max-height:92vh}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:560px){.g2{grid-template-columns:1fr}}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:8px}
+.gal div{position:relative;aspect-ratio:1;border-radius:10px;background:var(--p2) center/cover;border:1px solid var(--ln)}
+.gal i{position:absolute;bottom:3px;left:3px;right:3px;display:flex;gap:3px;justify-content:center;font-style:normal}
+.gal i button{background:rgba(0,0,0,.7);border:0;color:#fff;border-radius:6px;padding:2px 7px;cursor:pointer}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--tx);color:#111;padding:10px 18px;border-radius:10px;font-weight:600;display:none;z-index:99}
+#toast.er{background:var(--er);color:#fff}.hide{display:none!important}
+</style></head><body>
+
+<div class="login" id="giris"><form class="box" id="gf">
+  <h2>DDVector</h2><p class="mt">Yönetim paneli</p>
+  <label>Parola</label><input type="password" id="gp" autocomplete="current-password" required>
+  <button class="btn" style="width:100%;margin-top:16px" id="gb">Giriş</button>
+</form></div>
+
+<div id="app" class="hide">
+  <div class="top"><b>DDVector Yönetim</b>
+    <div class="tabs">
+      <button class="tab on" data-t="ozet">Özet</button>
+      <button class="tab" data-t="urunler">Ürünler</button>
+      <button class="tab" data-t="siparis">Siparişler<span class="badge hide" id="yb"></span></button>
+    </div>
+    <button class="btn g s" id="cik">Çıkış</button>
+  </div>
+  <main>
+    <section id="t-ozet">
+      <h2>Ziyaretçi istatistiği</h2>
+      <div class="row" style="margin-top:14px">
+        <div><label>Başlangıç</label><input type="date" id="b"></div>
+        <div><label>Bitiş</label><input type="date" id="s"></div>
+        <button class="btn" id="ist">Göster</button>
+      </div>
+      <div class="grid3">
+        <div class="stat"><span class="mt">Sayfa görüntüleme</span><b id="sg">–</b></div>
+        <div class="stat"><span class="mt">Tekil ziyaretçi</span><b id="sz">–</b></div>
+        <div class="stat"><span class="mt">Yeni sipariş</span><b id="sy">–</b></div>
+      </div>
+      <div class="stat"><div class="mt" style="margin-bottom:8px">Günlük görüntüleme</div><div id="grf"></div></div>
+      <div class="stat" style="margin-top:14px"><div class="mt" style="margin-bottom:8px">En çok bakılan sayfalar</div><div id="syf">–</div></div>
+    </section>
+
+    <section id="t-urunler" class="hide">
+      <div class="row"><h2 style="flex:1">Ürünler</h2><button class="btn" id="yu">+ Yeni ürün</button></div>
+      <div class="cards" id="ul"></div>
+    </section>
+
+    <section id="t-siparis" class="hide">
+      <div class="row"><h2 style="flex:1">Siparişler</h2>
+        <select id="sf" style="max-width:200px"><option value="">Tüm durumlar</option></select>
+        <button class="btn g" id="se">+ Elle sipariş</button></div>
+      <div id="sl"></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="ud"><form id="uf" method="dialog">
+  <h3 id="ut">Ürün</h3>
+  <label>Ürün adı</label><input id="f_ad" required>
+  <div class="g2">
+    <div><label>Kategori</label><input id="f_kat" placeholder="Maket, Anahtarlık..."></div>
+    <div><label>Tür</label><select id="f_tur"><option>Fiziksel</option><option>Dijital (STL)</option></select></div>
+    <div><label>Fiyat (TL)</label><input id="f_fy" type="number" min="0" step="0.01" required></div>
+    <div><label>Stok (boş = sınırsız)</label><input id="f_st" type="number" min="0"></div>
+    <div><label>Durum</label><select id="f_du"><option>Aktif</option><option>Taslak</option></select></div>
+    <div><label>Shopier linki (isteğe bağlı)</label><input id="f_sh" type="url"></div>
+  </div>
+  <label>Kısa açıklama</label><input id="f_ks" maxlength="140">
+  <label>Açıklama</label><textarea id="f_ac"></textarea>
+  <label>Görseller</label>
+  <input type="file" id="f_dos" accept="image/*" multiple>
+  <div class="mt" style="margin-top:4px">Fotoğraflar küçültülerek yüklenir. İlk görsel vitrinde kapak olur. Yeni eklenenler sona eklenir.</div>
+  <div class="gal" id="gal"></div>
+  <div class="mt" id="klasor" style="margin-top:10px"></div>
+  <div class="row" style="margin-top:18px;justify-content:flex-end"><button type="button" class="btn g" id="iptal">Vazgeç</button><button class="btn" id="kb">Kaydet</button></div>
+</form></dialog>
+
+<dialog id="ed"><form id="ef" method="dialog">
+  <h3>Elle sipariş ekle</h3><p class="mt">Shopier veya elden satışları buradan kaydedebilirsin.</p>
+  <div class="g2">
+    <div><label>Kaynak</label><select id="e_k"><option>Shopier</option><option>Elden</option><option>Diğer</option></select></div>
+    <div><label>Durum</label><select id="e_d"></select></div>
+    <div><label>Ad</label><input id="e_ad"></div><div><label>Telefon</label><input id="e_tel"></div>
+    <div><label>Toplam (TL)</label><input id="e_t" type="number" min="0" step="0.01"></div><div><label>E-posta</label><input id="e_ep"></div>
+  </div>
+  <label>Ürün(ler)</label><input id="e_u" required placeholder="Örn. MPT-76 STL">
+  <label>Adres / not</label><input id="e_n">
+  <div class="row" style="margin-top:18px;justify-content:flex-end"><button type="button" class="btn g" id="eiptal">Vazgeç</button><button class="btn">Ekle</button></div>
+</form></dialog>
+<div id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let PAROLA=sessionStorage.getItem('ddp')||'',URUNLER=[],SIP=[],DURUMLAR=[],F={};
+
+function toast(m,er){const t=$('#toast');t.textContent=m;t.className=er?'er':'';t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3200)}
+async function api(o){
+  o.parola=PAROLA;
+  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});
+  const j=await r.json(); if(!j.ok) throw new Error(j.hata||'Bilinmeyen hata'); return j;
+}
+const TL=n=>Number(n||0).toLocaleString('tr-TR',{minimumFractionDigits:0,maximumFractionDigits:2})+' ₺';
+
+/* giriş */
+$('#gf').onsubmit=async e=>{e.preventDefault();PAROLA=$('#gp').value;$('#gb').disabled=true;
+  try{await api({islem:'giris'});sessionStorage.setItem('ddp',PAROLA);basla()}catch(x){toast(x.message,1)}
+  $('#gb').disabled=false};
+$('#cik').onclick=()=>{sessionStorage.removeItem('ddp');location.reload()};
+async function basla(){
+  $('#giris').classList.add('hide');$('#app').classList.remove('hide');
+  const bu=new Date(),ba=new Date(Date.now()-29*864e5);
+  $('#s').value=bu.toLocaleDateString('sv');$('#b').value=ba.toLocaleDateString('sv');
+  await Promise.all([yukleSiparis(),yukleUrun()]);istatistik();
+}
+if(PAROLA) api({islem:'giris'}).then(basla).catch(()=>sessionStorage.removeItem('ddp'));
+
+/* sekmeler */
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
+  ['ozet','urunler','siparis'].forEach(t=>$('#t-'+t).classList.toggle('hide',t!==b.dataset.t));
+});
+
+/* istatistik */
+async function istatistik(){
+  try{const r=await api({islem:'istatistik',baslangic:$('#b').value,bitis:$('#s').value});
+    $('#sg').textContent=r.toplamGoruntuleme;$('#sz').textContent=r.tekilZiyaretci;
+    const mx=Math.max(1,...r.seri.map(x=>x.goruntuleme)),n=r.seri.length,w=Math.max(4,Math.floor(900/n));
+    $('#grf').innerHTML=`<div style="overflow-x:auto"><svg width="${w*n}" height="150" style="min-width:100%">`+
+      r.seri.map((x,i)=>{const h=Math.round(x.goruntuleme/mx*120);return `<rect x="${i*w+1}" y="${130-h}" width="${w-2}" height="${h}" rx="2" fill="#ebe9e4" opacity=".85"><title>${x.gun}: ${x.goruntuleme} görüntüleme, ${x.tekil} tekil</title></rect>`}).join('')+
+      `<text x="0" y="146" fill="#8b8e96" font-size="11">${r.seri[0].gun}</text><text x="${w*n}" y="146" text-anchor="end" fill="#8b8e96" font-size="11">${r.seri[n-1].gun}</text></svg></div>`;
+    $('#syf').innerHTML=r.sayfalar.length?r.sayfalar.map(p=>`<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${esc(p.sayfa)}</span><span class="mt">${p.sayi}</span></div>`).join(''):'<span class="mt">Bu aralıkta ziyaret yok.</span>';
+  }catch(x){toast(x.message,1)}
+}
+$('#ist').onclick=istatistik;
+
+/* ürünler */
+async function yukleUrun(){try{URUNLER=(await api({islem:'urunlerYonetici'})).urunler;cizUrun()}catch(x){toast(x.message,1)}}
+function cizUrun(){
+  $('#ul').innerHTML=URUNLER.length?URUNLER.map(u=>`<div class="card">
+    <div class="im" style="${u.gorseller[0]?`background-image:url('${esc(u.gorseller[0])}')`:''}">${u.gorseller[0]?'':'Görsel yok'}</div>
+    <div class="bd"><b>${esc(u.ad)}</b><div class="mt">${esc(u.kategori||'-')} · ${esc(u.tur)}</div>
+    <div style="margin-top:6px">${TL(u.fiyat)} <span class="pill ${u.durum==='Aktif'?'ok':''}">${esc(u.durum)}</span> <span class="pill">stok: ${u.stok==null?'∞':u.stok}</span></div>
+    <div class="acts"><button class="btn g s" onclick="duzenle('${esc(u.id)}')">Düzenle</button>
+    <a class="btn g s" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(u.klasorUrl)}">Drive</a>
+    <button class="btn d s" onclick="sil('${esc(u.id)}')">Sil</button></div></div></div>`).join(''):'<p class="mt">Henüz ürün yok. "Yeni ürün" ile başla.</p>';
+}
+function formAc(u){
+  u=u||{};F={id:u.id||null,mevcut:(u.gorselIdler||[]).slice(),url:(u.gorseller||[]).slice(),yeni:[]};
+  $('#ut').textContent=u.id?'Ürünü düzenle':'Yeni ürün';
+  $('#f_ad').value=u.ad||'';$('#f_kat').value=u.kategori||'';$('#f_tur').value=u.tur||'Fiziksel';
+  $('#f_fy').value=u.fiyat!=null?u.fiyat:'';$('#f_st').value=u.stok==null?'':u.stok;$('#f_du').value=u.durum||'Aktif';
+  $('#f_sh').value=u.shopier||'';$('#f_ks').value=u.kisa||'';$('#f_ac').value=u.aciklama||'';$('#f_dos').value='';
+  $('#klasor').innerHTML=u.klasorUrl?`3D model dosyalarını Drive'da bu ürünün <b>model</b> klasörüne yükle: <a style="color:var(--tx)" target="_blank" rel="noopener" href="${esc(u.klasorUrl)}">klasörü aç</a>`:'Kaydedince bu ürün için Drive klasörü otomatik oluşur.';
+  cizG();$('#ud').showModal();
+}
+function duzenle(id){formAc(URUNLER.find(x=>x.id===id))}
+$('#yu').onclick=()=>formAc();$('#iptal').onclick=()=>$('#ud').close();
+function cizG(){
+  const mv=F.mevcut.map((id,i)=>`<div style="background-image:url('${esc(F.url[i])}')"><i><button type="button" onclick="tasi(${i},-1)">◀</button><button type="button" onclick="tasi(${i},1)">▶</button><button type="button" onclick="kaldir(${i})">✕</button></i></div>`);
+  const yn=F.yeni.map((g,i)=>`<div style="background-image:url('${g.onizleme}')"><i><button type="button" onclick="yeniKaldir(${i})">✕</button></i></div>`);
+  $('#gal').innerHTML=mv.concat(yn).join('');
+}
+function tasi(i,d){const j=i+d;if(j<0||j>=F.mevcut.length)return;[F.mevcut[i],F.mevcut[j]]=[F.mevcut[j],F.mevcut[i]];[F.url[i],F.url[j]]=[F.url[j],F.url[i]];cizG()}
+function kaldir(i){F.mevcut.splice(i,1);F.url.splice(i,1);cizG()}
+function yeniKaldir(i){F.yeni.splice(i,1);cizG()}
+function kucult(f){return new Promise((ok,hata)=>{const im=new Image();im.onload=()=>{
+  const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',.85);URL.revokeObjectURL(im.src);
+  ok({ad:f.name.replace(/\.[^.]+$/,'')+'.jpg',mime:'image/jpeg',veri:d.split(',')[1],onizleme:d})};
+  im.onerror=()=>hata(new Error(f.name+' okunamadı'));im.src=URL.createObjectURL(f)})}
+$('#f_dos').onchange=async e=>{for(const f of e.target.files){try{F.yeni.push(await kucult(f))}catch(x){toast(x.message,1)}}e.target.value='';cizG()};
+$('#uf').onsubmit=async e=>{e.preventDefault();
+  const st=$('#f_st').value,u={id:F.id,ad:$('#f_ad').value.trim(),kategori:$('#f_kat').value.trim(),tur:$('#f_tur').value,fiyat:$('#f_fy').value,
+    stok:st===''?null:Number(st),durum:$('#f_du').value,shopier:$('#f_sh').value.trim(),kisa:$('#f_ks').value.trim(),aciklama:$('#f_ac').value.trim()};
+  $('#kb').disabled=true;$('#kb').textContent='Kaydediliyor…';
+  try{await api({islem:'urunKaydet',urun:u,mevcutGorseller:F.mevcut,yeniGorseller:F.yeni.map(g=>({ad:g.ad,mime:g.mime,veri:g.veri}))});
+    $('#ud').close();toast('Kaydedildi');await yukleUrun()}catch(x){toast(x.message,1)}
+  $('#kb').disabled=false;$('#kb').textContent='Kaydet'};
+async function sil(id){const u=URUNLER.find(x=>x.id===id);
+  if(!confirm('"'+u.ad+'" ve Drive klasörü silinecek (Drive çöp kutusuna gider). Emin misin?'))return;
+  try{await api({islem:'urunSil',id});toast('Silindi');yukleUrun()}catch(x){toast(x.message,1)}}
+
+/* siparişler */
+async function yukleSiparis(){try{const r=await api({islem:'siparisler'});SIP=r.siparisler;DURUMLAR=r.durumlar;
+  if($('#sf').options.length===1){DURUMLAR.forEach(d=>$('#sf').add(new Option(d,d)));$('#e_d').innerHTML=DURUMLAR.map(d=>`<option>${d}</option>`).join('');$('#e_d').value='Ödendi'}
+  cizSiparis()}catch(x){toast(x.message,1)}}
+function cizSiparis(){
+  const yeni=SIP.filter(s=>s.durum==='Yeni').length;$('#sy').textContent=yeni;
+  $('#yb').textContent=yeni;$('#yb').classList.toggle('hide',!yeni);
+  const f=$('#sf').value,l=SIP.filter(s=>!f||s.durum===f);
+  $('#sl').innerHTML=l.length?l.map(s=>`<div class="sip"><div class="h"><div><b>${esc(s.id)}</b> <span class="pill">${esc(s.kaynak)}</span><div class="mt">${esc(s.tarih)}</div></div>
+    <div><b>${TL(s.toplam)}</b> <select onchange="durumDeg('${esc(s.id)}',this.value)">${DURUMLAR.map(d=>`<option ${d===s.durum?'selected':''}>${d}</option>`).join('')}</select></div></div>
+    <div style="margin-top:8px">${esc(s.ad)} · ${esc(s.telefon)} · ${esc(s.eposta)}</div>
+    ${s.adres?`<div class="mt">${esc(s.adres)}</div>`:''}
+    <ul>${s.kalemler.map(k=>`<li>${esc(k.adet)} × ${esc(k.ad)}${k.fiyat?` <span class="mt">(${TL(k.fiyat)})</span>`:''}</li>`).join('')}</ul>
+    <input placeholder="Not (kargo takip no vb.) – yazıp dışarı tıkla" value="${esc(s.not)}" onchange="notDeg('${esc(s.id)}',this.value)"></div>`).join(''):'<p class="mt" style="margin-top:14px">Sipariş yok.</p>';
+}
+$('#sf').onchange=cizSiparis;
+async function durumDeg(id,d){try{await api({islem:'siparisGuncelle',id,durum:d});toast('Durum güncellendi');await Promise.all([yukleSiparis(),yukleUrun()])}catch(x){toast(x.message,1);yukleSiparis()}}
+async function notDeg(id,n){try{await api({islem:'siparisGuncelle',id,not:n});toast('Not kaydedildi')}catch(x){toast(x.message,1)}}
+$('#se').onclick=()=>$('#ed').showModal();$('#eiptal').onclick=()=>$('#ed').close();
+$('#ef').onsubmit=async e=>{e.preventDefault();
+  try{await api({islem:'siparisEkle',kaynak:$('#e_k').value,durum:$('#e_d').value,ad:$('#e_ad').value,telefon:$('#e_tel').value,eposta:$('#e_ep').value,toplam:$('#e_t').value,urunMetni:$('#e_u').value,not:$('#e_n').value});
+    $('#ed').close();$('#ef').reset();$('#e_d').value='Ödendi';toast('Eklendi');yukleSiparis()}catch(x){toast(x.message,1)}};
+</script></body></html>
