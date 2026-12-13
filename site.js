@@ -28,7 +28,7 @@ function kart(u){
 }
 
 /* ortak iskelet */
-const NAV=[['index.html','Ana sayfa'],['urunler.html','Ürünler'],['araclar.html','Ücretsiz araçlar']];
+const NAV=[['index.html','Ana sayfa'],['urunler.html','Ürünler'],['araclar.html','Ücretsiz araçlar'],['hakkinda.html','Hakkında']];
 function iskelet(){
   const pg=document.body.dataset.p;
   $('#hdr').innerHTML=`<header class="hd"><div class="w hd-in"><a class="brand" href="index.html"><img src="mark.png" alt=""><span>DDVector</span></a>
@@ -37,7 +37,7 @@ function iskelet(){
   $('#mb').onclick=()=>$('#nv').classList.toggle('open');
   $('#ftr').innerHTML=`<footer class="ft"><div class="w"><div class="cols"><div><h4>DDVector</h4>Tersine mühendislikle tasarlanan milli maketler, 3D baskı ürünleri ve ücretsiz tasarım araçları.</div>
   <div><h4>Sayfalar</h4>${NAV.map(n=>`<a href="${n[0]}">${n[1]}</a>`).join('')}<a href="sepet.html">Sepet</a></div>
-  <div><h4>İletişim</h4><a href="${esc(INSTAGRAM)}" target="_blank" rel="noopener">Instagram</a><span>Sipariş ve sorular için Instagram'dan yazabilirsin.</span></div></div>
+  <div><h4>İletişim</h4><a href="hakkinda.html#iletisim">Hakkında ve iletişim</a><a href="${esc(INSTAGRAM)}" target="_blank" rel="noopener">Instagram</a><span>Sipariş ve sorular için Instagram'dan yazabilirsin.</span></div></div>
   <div class="copy">© ${new Date().getFullYear()} DDVector</div></div></footer><div id="toast"></div>`;
   Cart.ui();
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
