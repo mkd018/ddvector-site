@@ -97,9 +97,9 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
     <div><label>Fiyat (TL) – banka havalesi fiyatı</label><input id="f_fy" type="number" min="0" step="0.01" required></div>
     <div><label>Stok (boş = sınırsız)</label><input id="f_st" type="number" min="0"></div>
     <div><label>Durum</label><select id="f_du"><option>Aktif</option><option>Taslak</option></select></div>
-    <div><label>Shopier ilan linki</label><input id="f_sh" type="url" placeholder="Boş bırakırsan buton görünmez"></div>
-    <div><label>Sahibinden ilan linki</label><input id="f_sa" type="url" placeholder="Boş bırakırsan buton görünmez"></div>
-    <div><label>Letgo ilan linki</label><input id="f_lg" type="url" placeholder="Boş bırakırsan buton görünmez"></div>
+    <div><label>Shopier ilan linki</label><input id="f_sh" type="text" autocomplete="off" placeholder="Boş bırakırsan buton görünmez"></div>
+    <div><label>Sahibinden ilan linki</label><input id="f_sa" type="text" autocomplete="off" placeholder="Boş bırakırsan buton görünmez"></div>
+    <div><label>Letgo ilan linki</label><input id="f_lg" type="text" autocomplete="off" placeholder="Boş bırakırsan buton görünmez"></div>
   </div>
   <label>Kısa açıklama</label><input id="f_ks" maxlength="140">
   <label>Açıklama</label><textarea id="f_ac"></textarea>
@@ -207,9 +207,10 @@ function kucult(f){return new Promise((ok,hata)=>{const im=new Image();im.onload
   ok({ad:f.name.replace(/\.[^.]+$/,'')+'.jpg',mime:'image/jpeg',veri:d.split(',')[1],onizleme:d})};
   im.onerror=()=>hata(new Error(f.name+' okunamadı'));im.src=URL.createObjectURL(f)})}
 $('#f_dos').onchange=async e=>{for(const f of e.target.files){try{F.yeni.push(await kucult(f))}catch(x){toast(x.message,1)}}e.target.value='';cizG()};
+function link(k){let v=$(k).value.replace(/\s+/g,'');return v&&!/^https?:\/\//i.test(v)?'https://'+v:v}
 $('#uf').onsubmit=async e=>{e.preventDefault();
   const st=$('#f_st').value,u={id:F.id,ad:$('#f_ad').value.trim(),kategori:$('#f_kat').value.trim(),tur:$('#f_tur').value,fiyat:$('#f_fy').value,
-    stok:st===''?null:Number(st),durum:$('#f_du').value,shopier:$('#f_sh').value.trim(),sahibinden:$('#f_sa').value.trim(),letgo:$('#f_lg').value.trim(),kisa:$('#f_ks').value.trim(),aciklama:$('#f_ac').value.trim()};
+    stok:st===''?null:Number(st),durum:$('#f_du').value,shopier:link('#f_sh'),sahibinden:link('#f_sa'),letgo:link('#f_lg'),kisa:$('#f_ks').value.trim(),aciklama:$('#f_ac').value.trim()};
   $('#kb').disabled=true;$('#kb').textContent='Kaydediliyor…';
   try{await api({islem:'urunKaydet',urun:u,mevcutGorseller:F.mevcut,yeniGorseller:F.yeni.map(g=>({ad:g.ad,mime:g.mime,veri:g.veri}))});
     $('#ud').close();toast('Kaydedildi');await yukleUrun()}catch(x){toast(x.message,1)}
