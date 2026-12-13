@@ -1,5 +1,5 @@
 // Tüm sayfalar bu ayarları kullanır. Apps Script'i yeniden dağıtırsan sadece API_URL'yi güncelle.
-const API_URL = 'https://script.google.com/macros/s/AKfycbxK4iPYeNZYZphRz4qvbsnwI0A3_8Gh0abrLlTzLndpTdBsGpiOh04I3igakxLq1dzE/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycby5AyOHZXXcEUFbIX2qxFSv2oyW-b8_GuEEgHsMsc-MIec6Tht5zVLdjOXaPon9IKE/exec';
 const INSTAGRAM = 'https://www.instagram.com/ddvector/';
 // Ücretsiz araçlar (araclar.html). Yeni araç eklemek için bir satır ekle.
 const TOOLS = [
