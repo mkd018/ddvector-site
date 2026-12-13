@@ -1,0 +1,22 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="mark.png"><link rel="stylesheet" href="style.css"><title>Ürünler | DDVector</title></head>
+<body data-p="urunler.html"><div id="hdr"></div>
+<div class="w"><div class="ph"><div class="eyebrow">Katalog</div><h1 style="font-size:clamp(34px,5vw,58px);margin-top:10px">Ürünler</h1><p>Maketler, 3D baskı ürünleri ve STL modeller.</p></div>
+<div class="bar"><input id="q" placeholder="Ürün ara…" type="search"><select id="tur"><option value="">Tüm türler</option><option>Fiziksel</option><option>Dijital (STL)</option></select></div>
+<div class="bar" id="ch" style="margin-top:-10px"></div>
+<div class="grid" id="g" style="padding-bottom:80px"><div class="empty" style="grid-column:1/-1">Yükleniyor…</div></div></div>
+<div id="ftr"></div><script src="config.js"></script><script src="site.js"></script>
+<script>
+let L=[],K='';
+function ciz(){
+  const q=$('#q').value.toLowerCase().trim(),t=$('#tur').value;
+  const l=L.filter(u=>(!K||u.kategori===K)&&(!t||u.tur===t)&&(!q||(u.ad+' '+u.kisa+' '+u.kategori).toLowerCase().includes(q)));
+  $('#g').innerHTML=l.length?l.map(kart).join(''):'<div class="empty" style="grid-column:1/-1">'+(L.length?'Aramana uyan ürün yok.':'Ürünler çok yakında burada olacak.')+'</div>';
+}
+function chips(){
+  const k=[...new Set(L.map(u=>u.kategori).filter(Boolean))];
+  $('#ch').innerHTML=k.length?['',...k].map(x=>'<button class="chip'+(x===K?' on':'')+'" data-k="'+esc(x)+'">'+(x||'Tümü')+'</button>').join(''):'';
+  $('#ch').querySelectorAll('button').forEach(b=>b.onclick=()=>{K=b.dataset.k;chips();ciz()});
+}
+$('#q').oninput=ciz;$('#tur').onchange=ciz;
+urunler().then(l=>{L=l;chips();ciz()}).catch(()=>{$('#g').innerHTML='<div class="empty" style="grid-column:1/-1">Ürünler şu an yüklenemedi. Biraz sonra tekrar dene.</div>'});
+</script></body></html>

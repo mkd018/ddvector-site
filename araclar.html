@@ -1,0 +1,14 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="mark.png"><link rel="stylesheet" href="style.css"><title>Ücretsiz araçlar | DDVector</title></head>
+<body data-p="araclar.html"><div id="hdr"></div>
+<div class="w"><div class="ph"><div class="eyebrow">Ücretsiz</div><h1 style="font-size:clamp(34px,5vw,58px);margin-top:10px">Tasarım araçları</h1><p>Tarayıcıda çalışır, kurulum gerekmez. Ayarla, STL indir, yazıcında bas.</p></div>
+<div class="bar" id="tb"></div>
+<div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center"><span class="mt" id="ac"></span><a class="btn o" id="yt" target="_blank" rel="noopener" style="padding:8px 18px">Yeni sekmede aç</a></div>
+<iframe class="fr" id="fr" title="Araç" style="margin-bottom:80px"></iframe></div>
+<div id="ftr"></div><script src="config.js"></script><script src="site.js"></script>
+<script>
+const ist=new URLSearchParams(location.search).get('t');
+function sec(i){const t=TOOLS[i];$('#fr').src=t.url;$('#yt').href=t.url;$('#ac').textContent=t.acik;
+  $('#tb').innerHTML=TOOLS.map((x,j)=>'<button class="chip'+(j===i?' on':'')+'" data-j="'+j+'">'+esc(x.ad)+'</button>').join('');
+  $('#tb').querySelectorAll('button').forEach(b=>b.onclick=()=>sec(Number(b.dataset.j)))}
+sec(Math.max(0,TOOLS.findIndex(t=>t.ad===ist)));
+</script></body></html>

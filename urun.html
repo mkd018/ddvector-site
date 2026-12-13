@@ -1,0 +1,27 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="mark.png"><link rel="stylesheet" href="style.css"><title>Ürün | DDVector</title></head>
+<body data-p="urunler.html"><div id="hdr"></div>
+<div class="w"><div id="pd" class="pd"><div class="empty" style="grid-column:1/-1">Yükleniyor…</div></div></div>
+<div id="ftr"></div><script src="config.js"></script><script src="site.js"></script>
+<script>
+const id=new URLSearchParams(location.search).get('id');
+urunler().then(l=>{
+  const u=l.find(x=>x.id===id);
+  if(!u){$('#pd').innerHTML='<div class="empty" style="grid-column:1/-1">Ürün bulunamadı. <a href="urunler.html"><b>Ürünlere dön</b></a></div>';return}
+  document.title=u.ad+' | DDVector';let n=1;
+  const tk=u.stok===0;
+  $('#pd').innerHTML='<div><div class="main-im" id="mi"></div><div class="th" id="th"></div></div>'+
+  '<div><div class="pill">'+esc(u.kategori||'')+' · '+esc(u.tur)+'</div><h1 style="font-size:clamp(30px,4vw,46px);margin:10px 0 8px">'+esc(u.ad)+'</h1>'+
+  '<p class="mt" style="margin:0 0 18px">'+esc(u.kisa)+'</p><div class="price">'+TL(u.fiyat)+'</div>'+
+  '<p class="mt" style="margin:6px 0 22px">'+(tk?'Tükendi':u.stok!=null&&u.stok<=5?'Son '+u.stok+' adet':u.tur==='Fiziksel'?'Stokta':'Dijital ürün')+'</p>'+
+  '<div class="cta"><div class="qty"><button id="m">−</button><span id="n">1</span><button id="p">+</button></div><button class="btn ac" id="ek"'+(tk?' disabled':'')+'>Sepete ekle</button></div>'+
+  (u.shopier?'<p style="margin-top:14px"><a class="btn o" href="'+esc(u.shopier)+'" target="_blank" rel="noopener">Shopier\'da satın al</a></p>':'')+
+  '<h3 style="margin:34px 0 8px">Açıklama</h3><div class="desc">'+esc(u.aciklama||u.kisa||'')+'</div></div>';
+  const mi=$('#mi'),th=$('#th');
+  function g(i){mi.style.backgroundImage=u.gorseller[i]?"url('"+u.gorseller[i]+"')":'';th.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===i))}
+  th.innerHTML=u.gorseller.length>1?u.gorseller.map(x=>'<button style="background-image:url(\''+esc(x)+'\')"></button>').join(''):'';
+  th.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>g(i));g(0);
+  $('#m').onclick=()=>{n=Math.max(1,n-1);$('#n').textContent=n};
+  $('#p').onclick=()=>{n=Math.min(u.stok!=null?Math.max(1,u.stok):99,n+1);$('#n').textContent=n};
+  $('#ek').onclick=()=>{Cart.add(u.id,n);toast('Sepete eklendi')};
+}).catch(()=>{$('#pd').innerHTML='<div class="empty" style="grid-column:1/-1">Ürün yüklenemedi. Biraz sonra tekrar dene.</div>'});
+</script></body></html>

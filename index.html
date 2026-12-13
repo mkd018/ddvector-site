@@ -1,0 +1,32 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="mark.png"><link rel="stylesheet" href="style.css"><title>DDVector | Milli maketler ve 3D baskı</title>
+<meta name="description" content="Tersine mühendislikle tasarlanan milli maketler, 3D baskı ürünleri ve ücretsiz tasarım araçları."></head>
+<body data-p="index.html"><div id="hdr"></div>
+<section class="hero"><div class="w hero-in">
+  <div><div class="eyebrow">Tersine mühendislik · 3D baskı</div>
+  <h1 style="margin-top:16px">Gerçeğin ölçüsünde.<br><span class="ac">Elinde.</span></h1>
+  <p class="lead">Milli savunma ve araç maketlerini taratıyor, katı modele çeviriyor ve basıyoruz. Modeller, ürünler ve ücretsiz tasarım araçları burada.</p>
+  <div class="cta"><a class="btn ac" href="urunler.html">Ürünleri gör</a><a class="btn o" href="araclar.html">Ücretsiz araçlar</a></div></div>
+  <img src="logo.png" alt="DDVector logosu">
+</div></section>
+<div class="strip"><span><i>››</i> 3D tarama <i>››</i> Tersine mühendislik <i>››</i> Milli maketler <i>››</i> FDM ve reçine baskı <i>››</i> Parametrik araçlar <i>››</i> 3D tarama <i>››</i> Tersine mühendislik <i>››</i> Milli maketler <i>››</i> FDM ve reçine baskı <i>››</i> Parametrik araçlar</span></div>
+
+<section class="sec"><div class="w"><div class="sh rv"><div><div class="eyebrow">Vitrin</div><h2 style="margin-top:10px">Öne çıkan ürünler</h2></div><a class="btn o" href="urunler.html">Tümü</a></div>
+<div class="grid" id="oc"><div class="empty" style="grid-column:1/-1">Yükleniyor…</div></div></div></section>
+
+<section class="sec dk"><div class="w"><div class="rv"><div class="eyebrow">Üretim hattı</div><h2 style="margin-top:10px;max-width:640px">Parçadan modele, modelden ürüne</h2></div>
+<div class="steps rv" style="margin-top:36px">
+<div class="step"><b>01</b><h3>Tara</h3><p class="mt">Gerçek parça 3D tarayıcıyla taranır, ölçüsü dijitale alınır.</p></div>
+<div class="step"><b>02</b><h3>Modelle</h3><p class="mt">Tarama verisi CAD'de temiz bir katı modele dönüştürülür.</p></div>
+<div class="step"><b>03</b><h3>Bas</h3><p class="mt">Model FDM veya reçine yazıcıda ölçeğinde üretilir.</p></div>
+<div class="step"><b>04</b><h3>Bitir</h3><p class="mt">Yüzey işleme, boya ve montajla maket tamamlanır.</p></div></div></div></section>
+
+<section class="sec"><div class="w"><div class="sh rv"><div><div class="eyebrow">Ücretsiz</div><h2 style="margin-top:10px">Tasarım araçları</h2></div><a class="btn o" href="araclar.html">Hepsi</a></div>
+<div class="grid rv" id="at"></div></div></section>
+
+<section class="sec" style="padding-top:0"><div class="w"><div class="band rv"><div><h2>Yeni çalışmaları kaçırma</h2><p style="margin:10px 0 0;opacity:.92">Üretim süreci, videolar ve yeni modeller Instagram'da.</p></div><a class="btn" id="ig" target="_blank" rel="noopener">Instagram'da takip et</a></div></div></section>
+<div id="ftr"></div><script src="config.js"></script><script src="site.js"></script>
+<script>
+$('#ig').href=INSTAGRAM;
+$('#at').innerHTML=TOOLS.map(t=>'<a class="tool" href="araclar.html?t='+encodeURIComponent(t.ad)+'"><h3>'+esc(t.ad)+'</h3><span class="mt">'+esc(t.acik)+'</span><span class="go">Aç ››</span></a>').join('');
+urunler().then(l=>{$('#oc').innerHTML=l.length?l.slice(0,4).map(kart).join(''):'<div class="empty" style="grid-column:1/-1">Ürünler çok yakında burada olacak.</div>'}).catch(()=>{$('#oc').innerHTML='<div class="empty" style="grid-column:1/-1">Ürünler şu an yüklenemedi. Biraz sonra tekrar dene.</div>'});
+</script></body></html>
