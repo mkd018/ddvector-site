@@ -1,0 +1,53 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="mark.png"><link rel="stylesheet" href="style.css"><title>Sipariş takibi | DDVector</title><meta name="robots" content="noindex"></head>
+<body data-p="siparis.html"><div id="hdr"></div>
+<div class="w"><div class="ph"><div class="eyebrow">Sipariş takibi</div><h1 style="font-size:clamp(34px,5vw,58px);margin-top:10px">Siparişini sorgula</h1><p>Sipariş numaranı ve sipariş verirken yazdığın e-postayı gir.</p></div>
+<form class="box f" id="qf" style="max-width:520px;margin-bottom:34px"><label>Sipariş numarası</label><input id="no" required placeholder="SPR-261214-1234" autocomplete="off">
+<label>E-posta</label><input id="ep" type="email" required><button class="btn" style="margin-top:18px" id="qb">Sorgula</button><div class="err" id="qe"></div></form>
+<div id="sn" style="display:none;margin-bottom:90px"></div></div>
+<div id="ftr"></div><script src="config.js"></script><script src="site.js"></script>
+<script>
+const AD=['Ödeme bekleniyor','Ödendi','Hazırlanıyor','Kargoda','Teslim edildi'];
+let CR=null,S=null;
+async function api(o){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});const j=await r.json();if(!j.ok)throw new Error(j.hata||'Hata');return j}
+const q=new URLSearchParams(location.search).get('no');
+if(q)$('#no').value=q;
+try{const e=sessionStorage.getItem('ddsq');if(e)$('#ep').value=e}catch(e){}
+$('#qf').onsubmit=e=>{e.preventDefault();sorgu()};
+async function sorgu(){
+  $('#qe').textContent='';$('#qb').disabled=true;
+  try{CR={no:$('#no').value.trim(),eposta:$('#ep').value.trim()};
+    S=(await api({islem:'siparisSorgu',no:CR.no,eposta:CR.eposta})).siparis;
+    try{sessionStorage.setItem('ddsq',CR.eposta)}catch(e){}
+    ciz()}catch(x){$('#sn').style.display='none';$('#qe').textContent=x.message}
+  $('#qb').disabled=false}
+const HINT={
+ 'Ödeme bekleniyor':s=>'Ödemeni '+esc(s.odemeSon)+' tarihine kadar yap. Banka bilgileri (IBAN) e-postana gönderildi, açıklamaya sipariş numaranı yaz.',
+ 'Ödendi':s=>/^\d{4}-/.test(s.teslim)?'Ödemen alındı. İndirme bağlantıları e-postana gönderildi ('+esc(s.teslim)+' tarihine kadar geçerli). Fiziksel ürünlerin hazırlanıyor.':'Ödemen alındı, ürünün hazırlanacak.',
+ 'Hazırlanıyor':s=>'Siparişinin hazırlığı başladı. Kargoya verilince e-posta gelecek.',
+ 'Kargoda':s=>'Siparişin kargoya verildi.'+(s.takip?' Takip no: <b>'+esc(s.takip)+'</b>.':'')+' Kargo alıcı ödemelidir.',
+ 'Teslim edildi':s=>/^\d{4}-/.test(s.teslim)?'Dijital ürünlerin teslim edildi. Bağlantılar '+esc(s.teslim)+' tarihine kadar açık.':(/^kapandı/.test(s.teslim)?'Dijital ürünlerin teslim edildi, indirme bağlantılarının süresi doldu.':'Siparişin teslim edildi.')
+};
+function ciz(){
+  const s=S,i=AD.indexOf(s.durum),iz=s.izin;
+  let tl='';
+  if(s.durum==='İptal')tl='<div class="box" style="border-color:#e0b4b0;background:#fbeceb"><b>Bu sipariş iptal edildi.</b>'+(s.iade?'<br>İade edilecek tutar: <b>'+TL(s.iade)+'</b>. İade için IBAN bilgini e-postaya yanıt olarak yazman yeterli.':'')+'</div>';
+  else tl='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px">'+AD.map((a,j)=>'<span class="chip'+(j<=i?' on':'')+'" style="cursor:default">'+a+'</span>').join('')+'</div><p>'+HINT[s.durum](s)+'</p>';
+  let ak='';
+  if(iz.iptal==='tam')ak+='<p><button class="btn d" style="background:transparent;color:#b3261e;border:1.5px solid #b3261e" id="ip">Siparişi iptal et</button></p>';
+  else if(iz.iptal==='talep')ak+='<div class="box" style="margin-top:12px"><b>İptal talebi</b><p class="mt" style="margin:6px 0">Ödeme alındığı için talebin bana iletilir. Hazırlığına başlanmamış adetler için iade yapılır.</p><div class="f"><textarea id="gr" rows="2" placeholder="Kısaca nedenini yaz"></textarea></div><button class="btn o" style="margin-top:10px" id="tp">Talep gönder</button></div>';
+  else if(s.durum!=='İptal'&&s.durum!=='Teslim edildi')ak+='<p class="mt">Bu sipariş site üzerinden iptal edilemez (özel üretim, dijital teslim veya kargo aşaması). Gerekirse Instagram\'dan yaz.</p>';
+  if(s.talep&&s.durum!=='İptal')ak+='<div class="box" style="background:#fff6e5;border-color:#f0d9a4;margin-top:12px">İptal talebin alındı, en kısa sürede değerlendirilip e-postayla bilgi verilecek.</div>';
+  let du='';
+  if(iz.duzenle)du='<details style="margin-top:18px"><summary>Teslimat bilgilerimi düzenle</summary><form class="f" id="df" style="margin-top:10px;max-width:480px"><label>Ad soyad</label><input id="d_ad" value="'+esc(s.ad)+'" required><label>Telefon</label><input id="d_tel" value="'+esc(s.telefon)+'" required><label>Adres</label><textarea id="d_adr" rows="3">'+esc(s.adres)+'</textarea><label>Not</label><input id="d_not" value="'+esc(s.not)+'"><button class="btn o" style="margin-top:12px">Kaydet</button></form></details>';
+  $('#sn').style.display='block';
+  $('#sn').innerHTML='<div class="box"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b style="font-size:20px">'+esc(s.id)+'</b><div class="mt">'+esc(s.tarih)+'</div></div><div style="text-align:right"><b style="font-size:22px">'+TL(s.toplam)+'</b><div class="mt">banka havalesi / EFT</div></div></div>'+
+   '<ul style="margin:14px 0 18px;padding-left:18px">'+s.kalemler.map(k=>'<li>'+esc(k.adet)+' × '+esc(k.ad)+'</li>').join('')+'</ul>'+tl+ak+du+'</div>';
+  const ip=$('#ip');if(ip)ip.onclick=async()=>{if(!confirm('Siparişini iptal etmek istediğine emin misin?'))return;await eylem({islem:'siparisIptal'},'Siparişin iptal edildi.')};
+  const tp=$('#tp');if(tp)tp.onclick=async()=>{await eylem({islem:'siparisIptal',gerekce:$('#gr').value},'Talebin gönderildi.')};
+  const df=$('#df');if(df)df.onsubmit=async e=>{e.preventDefault();await eylem({islem:'siparisDuzenle',ad:$('#d_ad').value,telefon:$('#d_tel').value,adres:$('#d_adr').value,not:$('#d_not').value},'Bilgilerin güncellendi.')};
+}
+async function eylem(o,mesaj){
+  try{await api(Object.assign({no:CR.no,eposta:CR.eposta},o));toast(mesaj);await sorgu()}catch(x){toast(x.message)}
+}
+if(q&&$('#ep').value)sorgu();
+</script></body></html>

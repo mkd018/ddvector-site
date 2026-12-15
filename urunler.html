@@ -18,5 +18,8 @@ function chips(){
   $('#ch').querySelectorAll('button').forEach(b=>b.onclick=()=>{K=b.dataset.k;chips();ciz()});
 }
 $('#q').oninput=ciz;$('#tur').onchange=ciz;
+const TP=new URLSearchParams(location.search).get('tur'),TM={fiziksel:'Fiziksel',stl:'Dijital (STL)'};
+if(TM[TP]){$('#tur').value=TM[TP];document.querySelector('.ph h1').textContent=TP==='stl'?'STL dosyalar':'Fiziksel ürünler';
+  document.querySelector('.ph p').textContent=TP==='stl'?'Baskıya hazır 3D model dosyaları. Ödeme onayından sonra indirme bağlantısı e-postana gelir.':'Üretilip kargoyla gönderilen maketler ve ürünler. Kargo alıcı ödemelidir.'}
 urunler().then(l=>{L=l;chips();ciz()}).catch(()=>{$('#g').innerHTML='<div class="empty" style="grid-column:1/-1">Ürünler şu an yüklenemedi. Biraz sonra tekrar dene.</div>'});
 </script></body></html>

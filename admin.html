@@ -38,6 +38,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 .gal div{position:relative;aspect-ratio:1;border-radius:10px;background:var(--p2) center/cover;border:1px solid var(--ln)}
 .gal i{position:absolute;bottom:3px;left:3px;right:3px;display:flex;gap:3px;justify-content:center;font-style:normal}
 .gal i button{background:rgba(0,0,0,.7);border:0;color:#fff;border-radius:6px;padding:2px 7px;cursor:pointer}
+.uy{background:#3a2a10;border:1px solid #6b4a14;border-radius:12px;padding:12px 16px;margin-top:14px;font-size:14px}.tl{background:#2a1d10;border:1px solid #5a3a14;border-radius:12px;padding:10px 14px;margin:8px 0}.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.ir{display:grid;grid-template-columns:1fr 90px;gap:10px;align-items:center;margin-top:8px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--tx);color:#111;padding:10px 18px;border-radius:10px;font-weight:600;display:none;z-index:99}
 #toast.er{background:var(--er);color:#fff}.hide{display:none!important}
 </style></head><body>
@@ -68,7 +69,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
       <div class="grid3">
         <div class="stat"><span class="mt">Sayfa görüntüleme</span><b id="sg">–</b></div>
         <div class="stat"><span class="mt">Tekil ziyaretçi</span><b id="sz">–</b></div>
-        <div class="stat"><span class="mt">Yeni sipariş</span><b id="sy">–</b></div>
+        <div class="stat"><span class="mt">Ödeme bekleyen</span><b id="sy">–</b></div>
       </div>
       <div class="stat"><div class="mt" style="margin-bottom:8px">Günlük görüntüleme</div><div id="grf"></div></div>
       <div class="stat" style="margin-top:14px"><div class="mt" style="margin-bottom:8px">En çok bakılan sayfalar</div><div id="syf">–</div></div>
@@ -83,7 +84,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
       <div class="row"><h2 style="flex:1">Siparişler</h2>
         <select id="sf" style="max-width:200px"><option value="">Tüm durumlar</option></select>
         <button class="btn g" id="se">+ Elle sipariş</button></div>
-      <div id="sl"></div>
+      <div id="ayuyari"></div><div id="sl"></div>
     </section>
   </main>
 </div>
@@ -122,6 +123,13 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   <label>Ürün(ler)</label><input id="e_u" required placeholder="Örn. MPT-76 STL">
   <label>Adres / not</label><input id="e_n">
   <div class="row" style="margin-top:18px;justify-content:flex-end"><button type="button" class="btn g" id="eiptal">Vazgeç</button><button class="btn">Ekle</button></div>
+</form></dialog>
+<dialog id="iptalDlg"><form id="iptalForm" method="dialog">
+  <h3>Siparişi iptal et</h3>
+  <p class="mt">İptal edilecek adetleri yaz. Hazırlığına başladığın adetleri iade etme, sadece başlamadıklarını yaz. Stok geri eklenir, müşteriye iade tutarıyla e-posta gider.</p>
+  <div id="iptalBody"></div>
+  <div style="margin-top:14px;font-size:18px"><b>İade tutarı: <span id="iptalSum">0 ₺</span></b></div>
+  <div class="row" style="margin-top:18px;justify-content:flex-end"><button type="button" class="btn g" id="iptalVaz">Vazgeç</button><button class="btn d" id="iptalOk">İptal et ve e-posta gönder</button></div>
 </form></dialog>
 <div id="toast"></div>
 
@@ -222,21 +230,47 @@ async function sil(id){const u=URUNLER.find(x=>x.id===id);
 /* siparişler */
 async function yukleSiparis(){try{const r=await api({islem:'siparisler'});SIP=r.siparisler;DURUMLAR=r.durumlar;
   if($('#sf').options.length===1){DURUMLAR.forEach(d=>$('#sf').add(new Option(d,d)));$('#e_d').innerHTML=DURUMLAR.map(d=>`<option>${d}</option>`).join('');$('#e_d').value='Ödendi'}
+  $('#ayuyari').innerHTML=r.eksikAyar&&r.eksikAyar.length?`<div class="uy">Tablodaki <b>Ayarlar</b> sayfasında boş alan var: <b>${r.eksikAyar.join(', ')}</b>. Doldurmazsan müşteri maillerinde banka bilgisi çıkmaz.</div>`:'';
   cizSiparis()}catch(x){toast(x.message,1)}}
 function cizSiparis(){
-  const yeni=SIP.filter(s=>s.durum==='Yeni').length;$('#sy').textContent=yeni;
-  $('#yb').textContent=yeni;$('#yb').classList.toggle('hide',!yeni);
+  const bek=SIP.filter(s=>s.durum==='Ödeme bekleniyor').length,tal=SIP.filter(s=>s.talep).length;
+  $('#sy').textContent=bek;$('#yb').textContent=bek+tal;$('#yb').classList.toggle('hide',!(bek+tal));
   const f=$('#sf').value,l=SIP.filter(s=>!f||s.durum===f);
-  $('#sl').innerHTML=l.length?l.map(s=>`<div class="sip"><div class="h"><div><b>${esc(s.id)}</b> <span class="pill">${esc(s.kaynak)}</span><div class="mt">${esc(s.tarih)}</div></div>
-    <div><b>${TL(s.toplam)}</b> <select onchange="durumDeg('${esc(s.id)}',this.value)">${DURUMLAR.map(d=>`<option ${d===s.durum?'selected':''}>${d}</option>`).join('')}</select></div></div>
-    <div style="margin-top:8px">${esc(s.ad)} · ${esc(s.telefon)} · ${esc(s.eposta)}</div>
-    ${s.adres?`<div class="mt">${esc(s.adres)}</div>`:''}
-    <ul>${s.kalemler.map(k=>`<li>${esc(k.adet)} × ${esc(k.ad)}${k.fiyat?` <span class="mt">(${TL(k.fiyat)})</span>`:''}</li>`).join('')}</ul>
-    <input placeholder="Not (kargo takip no vb.) – yazıp dışarı tıkla" value="${esc(s.not)}" onchange="notDeg('${esc(s.id)}',this.value)"></div>`).join(''):'<p class="mt" style="margin-top:14px">Sipariş yok.</p>';
+  $('#sl').innerHTML=l.length?l.map(kartS).join(''):'<p class="mt" style="margin-top:14px">Sipariş yok.</p>';
+}
+function kartS(s){
+  const I=esc(s.id),dij=/^\d{4}-|^kapandı$/.test(s.teslim),iptal=s.durum==='İptal',bek=s.durum==='Ödeme bekleniyor',tam=s.durum==='Ödendi'||s.durum==='Hazırlanıyor';
+  return `<div class="sip"><div class="h"><div><b>${I}</b> <span class="pill">${esc(s.kaynak)}</span><div class="mt">${esc(s.tarih)}</div></div>
+   <div><b>${TL(s.toplam)}</b> <select ${iptal?'disabled':''} onchange="durumDeg('${I}',this.value,this)">${DURUMLAR.map(d=>`<option ${d===s.durum?'selected':''}>${d}</option>`).join('')}</select></div></div>
+   <div style="margin-top:8px">${esc(s.ad)} · ${esc(s.telefon)} · ${esc(s.eposta)}</div>${s.adres?`<div class="mt">${esc(s.adres)}</div>`:''}
+   <ul>${s.kalemler.map(k=>`<li>${esc(k.adet)} × ${esc(k.ad)}${k.fiyat?` <span class="mt">(${TL(k.fiyat)})</span>`:''}${k.tur==='Dijital (STL)'?' <span class="pill">STL</span>':''}</li>`).join('')}</ul>
+   ${s.talep?`<div class="tl"><b>İptal talebi:</b> ${esc(s.talep)}<div class="acts"><button class="btn s" onclick="iptalAc('${I}')">Onayla (iptal)</button><button class="btn g s" onclick="talepReddet('${I}')">Reddet</button></div></div>`:''}
+   ${s.iade?`<div class="mt">İade tutarı: ${TL(s.iade)}</div>`:''}
+   ${dij?`<div class="mt">Dijital teslim: ${s.teslim==='kapandı'?'bağlantılar kapandı':esc(s.teslim)+' tarihine kadar açık'}</div>`:''}
+   <div class="acts">${bek?`<button class="btn s" onclick="odemeGeldi('${I}')">✓ Ödeme geldi</button>`:''}
+    ${dij&&!iptal?`<button class="btn g s" onclick="linkYenile('${I}')">Linkleri yenile ve gönder</button>`:''}
+    ${tam&&!dij?`<button class="btn d s" onclick="iptalAc('${I}')">Kısmi / tam iptal</button>`:''}
+    ${!iptal?`<button class="btn g s" onclick="fiyatDuzelt('${I}',${s.toplam})">Fiyatı düzelt</button>`:''}</div>
+   <div class="g2" style="margin-top:10px"><input data-t placeholder="Kargo takip no (önce yaz, sonra durumu Kargoda yap)" value="${esc(s.takip)}" onchange="alanKaydet('${I}','takip_no',this.value)"><input placeholder="Not" value="${esc(s.not)}" onchange="alanKaydet('${I}','not',this.value)"></div></div>`;
 }
 $('#sf').onchange=cizSiparis;
-async function durumDeg(id,d){try{await api({islem:'siparisGuncelle',id,durum:d});toast('Durum güncellendi');await Promise.all([yukleSiparis(),yukleUrun()])}catch(x){toast(x.message,1);yukleSiparis()}}
-async function notDeg(id,n){try{await api({islem:'siparisGuncelle',id,not:n});toast('Not kaydedildi')}catch(x){toast(x.message,1)}}
+async function islem(o,mesaj){try{const r=await api(o);toast(mesaj||'Tamam');await yukleSiparis();return r}catch(x){toast(x.message,1);await yukleSiparis()}}
+function durumDeg(id,d,sel){const t=sel.closest('.sip').querySelector('input[data-t]').value;islem({islem:'siparisGuncelle',id,durum:d,takip_no:t},'Durum güncellendi')}
+function odemeGeldi(id){if(confirm('Ödeme hesabına ulaştı mı? Onaylarsan müşteriye e-posta gider (dijital ürün varsa indirme bağlantıları da).'))islem({islem:'odemeOnay',id},'Ödeme onaylandı, e-posta gönderildi')}
+function linkYenile(id){if(confirm('Dijital ürün bağlantıları yeniden açılıp müşteriye e-postayla gönderilsin mi?'))islem({islem:'linkYenile',id},'Bağlantılar gönderildi')}
+function alanKaydet(id,k,v){islem({islem:'siparisGuncelle',id,[k]:v},'Kaydedildi')}
+function fiyatDuzelt(id,m){const v=prompt('Yeni toplam tutar (TL):',m);if(v===null||v.trim()==='')return;islem({islem:'siparisGuncelle',id,toplam:v.replace(',','.')},'Tutar güncellendi')}
+function talepReddet(id){const m=prompt('Müşteriye gidecek mesaj (boş bırakırsan standart mesaj gider):','');if(m===null)return;islem({islem:'talepReddet',id,mesaj:m},'Talep reddedildi, müşteriye bilgi gitti')}
+let IPT=null;
+function iptalAc(id){const s=SIP.find(x=>x.id===id);IPT=s;
+  $('#iptalBody').innerHTML=s.kalemler.filter(k=>k.id).map(k=>`<div class="ir"><span>${esc(k.ad)} <span class="mt">(${esc(k.adet)} adet × ${TL(k.fiyat)})</span></span><input type="number" min="0" max="${k.adet}" value="${s.talep?k.adet:0}" data-k="${esc(k.id)}" data-f="${k.fiyat}"></div>`).join('')||'<p class="mt">Bu siparişte iptal edilebilir ürün kalemi yok.</p>';
+  $('#iptalBody').querySelectorAll('input').forEach(i=>i.oninput=iptalTop);iptalTop();$('#iptalDlg').showModal()}
+function iptalTop(){let t=0;$('#iptalBody').querySelectorAll('input').forEach(i=>{t+=Math.min(Number(i.value)||0,Number(i.max))*Number(i.dataset.f)});$('#iptalSum').textContent=TL(t)}
+$('#iptalVaz').onclick=()=>$('#iptalDlg').close();
+$('#iptalForm').onsubmit=async e=>{e.preventDefault();const adetler={};$('#iptalBody').querySelectorAll('input').forEach(i=>{adetler[i.dataset.k]=Number(i.value)||0});
+  $('#iptalOk').disabled=true;
+  try{const r=await api({islem:'kismiIptal',id:IPT.id,adetler});$('#iptalDlg').close();toast('İptal yapıldı. İade: '+TL(r.iade));await yukleSiparis()}catch(x){toast(x.message,1)}
+  $('#iptalOk').disabled=false};
 $('#se').onclick=()=>$('#ed').showModal();$('#eiptal').onclick=()=>$('#ed').close();
 $('#ef').onsubmit=async e=>{e.preventDefault();
   try{await api({islem:'siparisEkle',kaynak:$('#e_k').value,durum:$('#e_d').value,ad:$('#e_ad').value,telefon:$('#e_tel').value,eposta:$('#e_ep').value,toplam:$('#e_t').value,urunMetni:$('#e_u').value,not:$('#e_n').value});

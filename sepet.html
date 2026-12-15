@@ -10,7 +10,7 @@
     <label>Not (isteğe bağlı)</label><input id="nt"><input class="hp" id="bal" tabindex="-1" autocomplete="off" aria-hidden="true">
     <div style="display:flex;justify-content:space-between;margin:22px 0 14px;font-size:20px"><b>Toplam</b><b id="tp"></b></div>
     <button class="btn ac" style="width:100%;justify-content:center" id="gb">Siparişi gönder</button>
-    <p class="mt" style="font-size:13px;margin:12px 0 0">Fiyatlar banka havalesi / EFT fiyatıdır. Siparişin bana ulaşır, IBAN bilgisini telefon veya e-posta ile iletirim. Sitede kart ödemesi yoktur.</p>
+    <p class="mt" style="font-size:13px;margin:12px 0 0">Fiyatlar banka havalesi / EFT fiyatıdır, sitede kart ödemesi yoktur. IBAN bilgisi sipariş sonrası e-postana gönderilir. Kargo alıcı ödemelidir. Ödeme 3 gün içinde gelmezse sipariş otomatik iptal edilir.</p>
     <div class="err" id="er"></div></form></div>
 <div id="son" class="ok" style="display:none;margin-bottom:80px"></div></div>
 <div id="ftr"></div><script src="config.js"></script><script src="site.js"></script>
@@ -34,7 +34,7 @@ $('#fm').onsubmit=async e=>{e.preventDefault();$('#er').textContent='';$('#gb').
       musteri:{ad:$('#ad').value,telefon:$('#tel').value,eposta:$('#ep').value,adres:$('#adr').value,not:$('#nt').value},kalemler:Cart.get()})});
     const j=await r.json();if(!j.ok)throw new Error(j.hata);
     Cart.set([]);$('#sc').style.display='none';$('#bos').style.display='none';
-    $('#son').style.display='block';$('#son').innerHTML='<h2>Siparişin alındı</h2><p>Sipariş numaran: <b>'+esc(j.siparisNo)+'</b><br>Toplam: <b>'+TL(j.toplam)+'</b></p><p>Banka havalesi için IBAN ve teslimat bilgilerini seninle paylaşacağım. Numarayı not al.</p><a class="btn" href="urunler.html">Alışverişe devam</a>';
+    $('#son').style.display='block';$('#son').innerHTML='<h2>Siparişin alındı</h2><p>Sipariş numaran: <b>'+esc(j.siparisNo)+'</b><br>Toplam: <b>'+TL(j.toplam)+'</b></p><p>Banka bilgilerini (IBAN) e-posta adresine gönderdim. Gelmediyse spam klasörüne de bak. Ödemeyi yaparken açıklamaya sipariş numaranı yaz.</p><p><a class="btn" href="siparis.html?no='+encodeURIComponent(j.siparisNo)+'">Siparişimi takip et</a> <a class="btn o" href="urunler.html">Alışverişe devam</a></p>';
     window.scrollTo(0,0);
   }catch(x){$('#er').textContent=x.message||'Gönderilemedi, tekrar dene.'}
   $('#gb').disabled=false;$('#gb').textContent='Siparişi gönder'};

@@ -14,6 +14,7 @@ urunler().then(l=>{
   '<p class="mt" style="margin:0 0 18px">'+esc(u.kisa)+'</p><div class="price">'+TL(u.fiyat)+'</div><div class="mt" style="font-size:13px;margin-top:2px">Banka havalesi / EFT fiyatı</div>'+
   '<p class="mt" style="margin:6px 0 22px">'+(tk?'Tükendi':u.stok!=null&&u.stok<=5?'Son '+u.stok+' adet':u.tur==='Fiziksel'?'Stokta':'Dijital ürün')+'</p>'+
   '<div class="cta"><div class="qty"><button id="m">−</button><span id="n">1</span><button id="p">+</button></div><button class="btn ac" id="ek"'+(tk?' disabled':'')+'>Sepete ekle</button></div>'+
+  '<p class="mt" style="font-size:14px;margin:18px 0 0">'+(u.tur==='Fiziksel'?'Kargo alıcı ödemelidir. Ödeme onayından sonra hazırlanıp kargoya verilir.':'Ödeme onayından sonra indirme bağlantısı e-postana gönderilir.')+'</p>'+
   (function(){const B=[['shopier',"Shopier'dan al"],['sahibinden',"Sahibinden'den al"],['letgo',"Letgo'dan al"]].filter(x=>/^https?:\/\//i.test(u[x[0]]||''));
     return B.length?'<div style="margin-top:24px"><div class="pill" style="margin-bottom:10px">Pazar yerlerinden de alabilirsin</div><div class="cta">'+B.map(x=>'<a class="btn o" href="'+esc(u[x[0]])+'" target="_blank" rel="noopener noreferrer">'+x[1]+'</a>').join('')+'</div><p class="mt" style="font-size:13px;margin:8px 0 0">Pazar yerlerindeki fiyat farklı olabilir.</p></div>':''})()+
   '<h3 style="margin:34px 0 8px">Açıklama</h3><div class="desc">'+esc(u.aciklama||u.kisa||'')+'</div></div>';

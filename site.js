@@ -28,11 +28,12 @@ function kart(u){
 }
 
 /* ortak iskelet */
-const NAV=[['index.html','Ana sayfa'],['urunler.html','Ürünler'],['araclar.html','Ücretsiz araçlar'],['hakkinda.html','Hakkında']];
+const NAV=[['urunler.html?tur=fiziksel','Fiziksel ürünler'],['urunler.html?tur=stl','STL dosyalar'],['araclar.html','Ücretsiz araçlar'],['siparis.html','Sipariş takibi'],['hakkinda.html','Hakkında']];
+function aktif(h){const c=(location.pathname.split('/').pop()||'index.html');return h===c+location.search||(h.indexOf('?')<0&&h===document.body.dataset.p)}
 function iskelet(){
   const pg=document.body.dataset.p;
   $('#hdr').innerHTML=`<header class="hd"><div class="w hd-in"><a class="brand" href="index.html"><img src="mark.png" alt=""><span>DDVector</span></a>
-  <nav id="nv">${NAV.map(n=>`<a href="${n[0]}" class="${n[0]===pg?'on':''}">${n[1]}</a>`).join('')}</nav>
+  <nav id="nv">${NAV.map(n=>`<a href="${n[0]}" class="${aktif(n[0])?'on':''}">${n[1]}</a>`).join('')}</nav>
   <a class="cart" href="sepet.html">Sepet <b id="cc">0</b></a><button class="mb" id="mb" aria-label="Menü">☰</button></div></header>`;
   $('#mb').onclick=()=>$('#nv').classList.toggle('open');
   $('#ftr').innerHTML=`<footer class="ft"><div class="w"><div class="cols"><div><h4>DDVector</h4>Tersine mühendislikle tasarlanan milli maketler, 3D baskı ürünleri ve ücretsiz tasarım araçları.</div>
