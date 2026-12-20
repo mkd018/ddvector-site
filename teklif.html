@@ -1,0 +1,106 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="mark.png"><link rel="stylesheet" href="style.css"><title>Baskı teklifi | DDVector</title>
+<meta name="description" content="STL dosyanı yükle, FDM veya SLA seç, adedi gir ve tahmini baskı fiyatını anında gör."></head>
+<body data-p="teklif.html"><div id="hdr"></div>
+<div class="w"><div class="ph"><div class="eyebrow">Baskı teklifi</div>
+<h1 style="font-size:clamp(34px,5vw,58px);margin-top:10px">Dosyan var, biz basalım</h1>
+<p>STL dosyanı yükle, FDM veya SLA seç, adedi gir. Tahmini fiyatı anında gör, onaylarsan sepete ekle.</p></div>
+<div class="sc" style="padding-bottom:80px">
+  <div>
+    <label class="drop" id="drop"><input type="file" id="dos" accept=".stl" hidden><b>STL dosyanı seç</b><span class="mt">ya da buraya sürükle bırak</span></label>
+    <div id="analiz" class="box" style="display:none;margin-top:14px"></div>
+    <p class="mt" style="font-size:13px;margin-top:14px">Hesap, modelin kapalı (delik içermeyen) olduğunu varsayar. Fiyat tahmindir: dosyanı baskıya uygunluk açısından kontrol ederim, gerekirse fiyat güncellenir ve sana e-postayla bildirilir. Özel üretim olduğu için ödeme sonrası iptal edilemez.</p>
+  </div>
+  <div class="box f dis" id="sec">
+    <h3>Baskı ayarları</h3>
+    <label>Teknoloji</label>
+    <div class="opts"><button type="button" class="opt on" data-t="fdm"><b>FDM</b><span>PLA filament. Dayanıklı, büyük parçalara uygun, katman çizgileri görünür.</span></button>
+    <button type="button" class="opt" data-t="sla"><b>SLA</b><span>Reçine. İnce detay, pürüzsüz yüzey, küçük parçalar için ideal.</span></button></div>
+    <div style="display:flex;gap:14px;margin-top:6px;flex-wrap:wrap;align-items:end">
+      <div style="flex:1;min-width:120px"><label>Ölçek (%)</label><input id="ol" type="number" min="10" max="500" value="100"></div>
+      <div><label>Adet</label><div class="qty"><button type="button" id="m">−</button><span id="n">1</span><button type="button" id="p">+</button></div></div>
+    </div>
+    <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--ln)">
+      <div class="mt" style="font-size:13px">Tahmini fiyat</div>
+      <div style="font-size:34px;font-weight:800;letter-spacing:-.02em" id="fy">–</div>
+      <div class="mt" id="fa" style="font-size:14px"></div>
+      <div class="err" id="fe"></div>
+    </div>
+    <button class="btn ac" style="width:100%;justify-content:center;margin-top:18px" id="ek" disabled>Onayla ve sepete ekle</button>
+    <div id="go" style="display:none;margin-top:12px"><a class="btn" href="sepet.html">Sepete git</a></div>
+  </div>
+</div></div>
+<div id="ftr"></div><script src="config.js"></script><script src="site.js"></script>
+<script>
+let F=null,T='fdm',N=1,SEQ=0,BIRIM=null,TM=0;
+const API=o=>fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}).then(r=>r.json());
+
+/* STL okuma: ikili ve ASCII; hacim (mm³) ve sınır kutusu */
+function stlAnaliz(buf){
+  const mn=[1e30,1e30,1e30],mx=[-1e30,-1e30,-1e30];let hac=0,sayi=0;
+  function ucgen(a,b,c){
+    hac+=(a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;sayi++;
+    for(const v of [a,b,c])for(let k=0;k<3;k++){if(v[k]<mn[k])mn[k]=v[k];if(v[k]>mx[k])mx[k]=v[k]}
+  }
+  const n=buf.byteLength>=84?new DataView(buf).getUint32(80,true):0;
+  if(n>0&&buf.byteLength===84+50*n){
+    const dv=new DataView(buf);
+    for(let i=0;i<n;i++){const o=84+50*i+12,v=[];for(let j=0;j<3;j++)v.push([dv.getFloat32(o+j*12,true),dv.getFloat32(o+j*12+4,true),dv.getFloat32(o+j*12+8,true)]);ucgen(v[0],v[1],v[2])}
+  }else{
+    const t=new TextDecoder().decode(buf),re=/vertex\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)/g,p=[];let m;
+    while((m=re.exec(t)))p.push([+m[1],+m[2],+m[3]]);
+    for(let i=0;i+2<p.length;i+=3)ucgen(p[i],p[i+1],p[i+2]);
+  }
+  if(!sayi||!isFinite(hac))throw new Error('Dosya okunamadı. Geçerli bir STL dosyası seç.');
+  const boyut=[mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2]].map(x=>Math.round(x*100)/100);
+  if(boyut.some(x=>!(x>0)))throw new Error('Model ölçüleri okunamadı.');
+  return {hacim:Math.abs(hac),boyut,ucgen:sayi};
+}
+
+$('#dos').onchange=e=>dosya(e.target.files[0]);
+const dz=$('#drop');
+['dragenter','dragover'].forEach(k=>dz.addEventListener(k,e=>{e.preventDefault();dz.classList.add('on')}));
+['dragleave','drop'].forEach(k=>dz.addEventListener(k,e=>{e.preventDefault();dz.classList.remove('on')}));
+dz.addEventListener('drop',e=>dosya(e.dataTransfer.files[0]));
+async function dosya(f){
+  if(!f)return;
+  if(!/\.stl$/i.test(f.name)){toast('Şimdilik sadece .stl dosyası destekleniyor');return}
+  try{const buf=await f.arrayBuffer(),a=stlAnaliz(buf);F={ad:f.name,buf,hacim:a.hacim,boyut:a.boyut,dosya:null};
+    $('#analiz').style.display='block';
+    $('#analiz').innerHTML='<b>'+esc(f.name)+'</b><div class="mt" style="margin-top:6px">Boyut: <b>'+a.boyut.join(' × ')+' mm</b><br>Hacim: <b>'+(a.hacim/1000).toFixed(2)+' cm³</b> · '+a.ucgen.toLocaleString('tr-TR')+' üçgen</div>';
+    $('#sec').classList.remove('dis');$('#go').style.display='none';hesapla()}
+  catch(x){toast(x.message)}
+}
+document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{T=b.dataset.t;document.querySelectorAll('.opt').forEach(x=>x.classList.toggle('on',x===b));hesapla()});
+$('#m').onclick=()=>{N=Math.max(1,N-1);$('#n').textContent=N;hesapla()};$('#p').onclick=()=>{N=Math.min(99,N+1);$('#n').textContent=N;hesapla()};
+$('#ol').oninput=hesapla;
+function olcek(){return Math.max(10,Math.min(500,Number($('#ol').value)||100))}
+function hesapla(){
+  if(!F)return;BIRIM=null;$('#ek').disabled=true;$('#fe').textContent='';$('#fy').textContent='…';$('#fa').textContent='';
+  clearTimeout(TM);const s=++SEQ;
+  TM=setTimeout(async()=>{
+    try{const j=await API({islem:'teklifHesapla',tek:T,hacim:F.hacim,boyut:F.boyut,olcek:olcek(),adet:N});
+      if(s!==SEQ)return;
+      if(!j.ok){$('#fy').textContent='–';$('#fe').textContent=j.hata;return}
+      BIRIM=j.birim;$('#fy').textContent=TL(j.toplam);$('#fa').textContent=N+' adet × '+TL(j.birim)+' · %'+olcek()+' ölçek';$('#ek').disabled=false;
+    }catch(x){if(s===SEQ){$('#fy').textContent='–';$('#fe').textContent='Fiyat alınamadı, tekrar dene.'}}
+  },350);
+}
+
+/* sıkıştır + yükle */
+function b64(buf){const b=new Uint8Array(buf);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)}
+async function paket(buf){
+  if('CompressionStream' in window){const o=await new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();return {gz:true,veri:b64(o)}}
+  return {gz:false,veri:b64(buf)};
+}
+$('#ek').onclick=async()=>{
+  const btn=$('#ek');btn.disabled=true;btn.textContent='Dosya yükleniyor…';
+  try{
+    if(!F.dosya){const z=await paket(F.buf);
+      if(z.veri.length>6000000)throw new Error('Dosya çok büyük. Şimdilik yaklaşık 4 MB sıkıştırılmış boyuta kadar yüklenebiliyor, daha büyük dosyalar için Instagram\'dan yaz.');
+      const j=await API({islem:'ozelYukle',arac:'teklif',ad:F.ad,veri:z.veri,gz:z.gz});if(!j.ok)throw new Error(j.hata);F.dosya=j.dosya}
+    Cart.addOzel({id:'OZEL-'+F.dosya+'-'+Date.now(),arac:'teklif',tek:T,hacim:F.hacim,boyut:F.boyut,olcek:olcek(),adet:N,dosya:F.dosya,ozet:F.ad.slice(0,60),bf:{[N]:BIRIM}});
+    toast('Sepete eklendi');$('#go').style.display='block';
+  }catch(x){toast(x.message||'Yüklenemedi, tekrar dene')}
+  btn.textContent='Onayla ve sepete ekle';btn.disabled=BIRIM==null;
+};
+</script></body></html>

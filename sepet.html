@@ -17,8 +17,17 @@
 <div id="ftr"></div><script src="config.js"></script><script src="site.js"></script>
 <script>
 let P=[],FZ={};
+const BEKLE={};
+async function teklifFiyatiAl(i){
+  const k=i.id+':'+i.adet;if(BEKLE[k])return;BEKLE[k]=1;let b=null,h='';
+  try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({islem:'teklifHesapla',tek:i.tek,hacim:i.hacim,boyut:i.boyut,olcek:i.olcek,adet:i.adet})});
+    const j=await r.json();if(j.ok)b=j.birim;else h=j.hata}catch(e){h='Fiyat alınamadı'}
+  const c=Cart.get(),x=c.find(y=>y.id===i.id);if(x){x.bf=x.bf||{};x.bf[i.adet]=b;x.hata=h;Cart.set(c)}
+  ciz();
+}
 function satirlar(){
   return Cart.get().map(i=>{
+    if(i.ozel&&i.arac==='teklif'){const b=(i.bf||{})[i.adet];if(b===undefined)teklifFiyatiAl(i);return {i,ad:'Baskı teklifi: '+String(i.tek).toUpperCase()+' · %'+i.olcek+' · '+i.ozet,fiyat:b===undefined?null:b,bek:b===undefined,hata:i.hata,img:'',fz:true,ozel:true}}
     if(i.ozel){const b=birimFiyat(FZ[i.arac],i.adet);return {i,ad:'Özel üretim: '+i.ozet,fiyat:b,img:'',fz:true,ozel:true}}
     const u=P.find(x=>x.id===i.id);return u?{i,ad:u.ad,fiyat:u.fiyat,img:u.gorseller[0]||'',fz:u.tur==='Fiziksel'}:null}).filter(Boolean);
 }
@@ -28,7 +37,7 @@ function ciz(){
   $('#bos').style.display=c.length?'none':'block';$('#sc').style.display=c.length?'grid':'none';
   let top=0,fz=false,eksik=false,ozel=false;
   $('#cl').innerHTML=c.map(x=>{const i=x.i;if(x.fz)fz=true;if(x.ozel)ozel=true;if(x.fiyat==null)eksik=true;else top+=x.fiyat*i.adet;
-    return '<div class="cl"><div class="t" style="background-image:url(\''+esc(x.img)+'\')"></div><div><b>'+esc(x.ad)+'</b><div class="mt">'+(x.fiyat==null?'Fiyat belirlenmedi':TL(x.fiyat)+(x.ozel?' / adet':''))+'</div>'+(x.ozel?'<div class="pill" style="margin-top:4px">Özel üretim: ödeme sonrası iptal edilemez</div>':'')+
+    return '<div class="cl"><div class="t" style="background-image:url(\''+esc(x.img)+'\')"></div><div><b>'+esc(x.ad)+'</b><div class="mt">'+(x.fiyat==null?(x.bek?'Hesaplanıyor…':(x.hata||'Fiyat belirlenmedi')):TL(x.fiyat)+(x.ozel?' / adet':''))+'</div>'+(x.ozel?'<div class="pill" style="margin-top:4px">Özel üretim: ödeme sonrası iptal edilemez</div>':'')+
     '<div class="qty" style="margin-top:8px"><button data-i="'+esc(i.id)+'" data-d="-1">−</button><span>'+i.adet+'</span><button data-i="'+esc(i.id)+'" data-d="1">+</button></div></div>'+
     '<div style="text-align:right"><b>'+(x.fiyat==null?'-':TL(x.fiyat*i.adet))+'</b><br><button class="chip" style="margin-top:8px" data-i="'+esc(i.id)+'" data-d="x">Kaldır</button></div></div>'}).join('');
   $('#tp').textContent=TL(top);$('#adw').style.display=fz?'block':'none';$('#adr').required=fz;$('#gb').disabled=eksik;

@@ -39,7 +39,7 @@ function kart(u){
 }
 
 /* ortak iskelet */
-const NAV=[['urunler.html?tur=fiziksel','Fiziksel ürünler'],['urunler.html?tur=stl','STL dosyalar'],['araclar.html','Ücretsiz araçlar'],['siparis.html','Sipariş takibi'],['hakkinda.html','Hakkında']];
+const NAV=[['urunler.html?tur=fiziksel','Fiziksel ürünler'],['urunler.html?tur=stl','STL dosyalar'],['araclar.html','Ücretsiz araçlar'],['teklif.html','Baskı teklifi'],['siparis.html','Sipariş takibi'],['hakkinda.html','Hakkında']];
 function aktif(h){const c=(location.pathname.split('/').pop()||'index.html');return h===c+location.search||(h.indexOf('?')<0&&h===document.body.dataset.p)}
 function iskelet(){
   const pg=document.body.dataset.p;
