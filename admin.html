@@ -243,7 +243,7 @@ function kartS(s){
   return `<div class="sip"><div class="h"><div><b>${I}</b> <span class="pill">${esc(s.kaynak)}</span><div class="mt">${esc(s.tarih)}</div></div>
    <div><b>${TL(s.toplam)}</b> <select ${iptal?'disabled':''} onchange="durumDeg('${I}',this.value,this)">${DURUMLAR.map(d=>`<option ${d===s.durum?'selected':''}>${d}</option>`).join('')}</select></div></div>
    <div style="margin-top:8px">${esc(s.ad)} · ${esc(s.telefon)} · ${esc(s.eposta)}</div>${s.adres?`<div class="mt">${esc(s.adres)}</div>`:''}
-   <ul>${s.kalemler.map(k=>`<li>${esc(k.adet)} × ${esc(k.ad)}${k.fiyat?` <span class="mt">(${TL(k.fiyat)})</span>`:''}${k.tur==='Dijital (STL)'?' <span class="pill">STL</span>':''}</li>`).join('')}</ul>
+   <ul>${s.kalemler.map(k=>`<li>${esc(k.adet)} × ${esc(k.ad)}${k.fiyat?` <span class="mt">(${TL(k.fiyat)})</span>`:''}${k.tur==='Dijital (STL)'?' <span class="pill">STL</span>':''}${k.dosya?` <a style="color:var(--tx)" target="_blank" rel="noopener" href="https://drive.google.com/file/d/${esc(k.dosya)}/view">⬇ model dosyası</a>`:''}</li>`).join('')}</ul>
    ${s.talep?`<div class="tl"><b>İptal talebi:</b> ${esc(s.talep)}<div class="acts"><button class="btn s" onclick="iptalAc('${I}')">Onayla (iptal)</button><button class="btn g s" onclick="talepReddet('${I}')">Reddet</button></div></div>`:''}
    ${s.iade?`<div class="mt">İade tutarı: ${TL(s.iade)}</div>`:''}
    ${dij?`<div class="mt">Dijital teslim: ${s.teslim==='kapandı'?'bağlantılar kapandı':esc(s.teslim)+' tarihine kadar açık'}</div>`:''}

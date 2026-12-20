@@ -8,6 +8,7 @@
     <label>Ad soyad</label><input id="ad" required><label>Telefon</label><input id="tel" type="tel" required>
     <label>E-posta</label><input id="ep" type="email" required><div id="adw"><label>Adres (fiziksel ürünler için)</label><textarea id="adr" rows="3"></textarea></div>
     <label>Not (isteğe bağlı)</label><input id="nt"><input class="hp" id="bal" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <label id="oz" style="display:none;text-transform:none;letter-spacing:0;font-size:13px;line-height:1.5;color:#3a3c42"><input type="checkbox" id="ozk" style="width:auto;margin-right:6px">Sepetimde özel üretim ürün var. Ödeme yapıldıktan sonra iptal edilemeyeceğini kabul ediyorum.</label>
     <div style="display:flex;justify-content:space-between;margin:22px 0 14px;font-size:20px"><b>Toplam</b><b id="tp"></b></div>
     <button class="btn ac" style="width:100%;justify-content:center" id="gb">Siparişi gönder</button>
     <p class="mt" style="font-size:13px;margin:12px 0 0">Fiyatlar banka havalesi / EFT fiyatıdır, sitede kart ödemesi yoktur. IBAN bilgisi sipariş sonrası e-postana gönderilir. Kargo alıcı ödemelidir. Ödeme 3 gün içinde gelmezse sipariş otomatik iptal edilir.</p>
@@ -15,21 +16,27 @@
 <div id="son" class="ok" style="display:none;margin-bottom:80px"></div></div>
 <div id="ftr"></div><script src="config.js"></script><script src="site.js"></script>
 <script>
-let P=[];
+let P=[],FZ={};
+function satirlar(){
+  return Cart.get().map(i=>{
+    if(i.ozel){const b=birimFiyat(FZ[i.arac],i.adet);return {i,ad:'Özel üretim: '+i.ozet,fiyat:b,img:'',fz:true,ozel:true}}
+    const u=P.find(x=>x.id===i.id);return u?{i,ad:u.ad,fiyat:u.fiyat,img:u.gorseller[0]||'',fz:u.tur==='Fiziksel'}:null}).filter(Boolean);
+}
 function ciz(){
-  const c=Cart.get().filter(i=>P.find(u=>u.id===i.id));
-  if(c.length!==Cart.get().length)Cart.set(c);
+  const c=satirlar();
+  if(c.length!==Cart.get().length)Cart.set(c.map(x=>x.i));
   $('#bos').style.display=c.length?'none':'block';$('#sc').style.display=c.length?'grid':'none';
-  let top=0,fz=false;
-  $('#cl').innerHTML=c.map(i=>{const u=P.find(x=>x.id===i.id);top+=u.fiyat*i.adet;if(u.tur==='Fiziksel')fz=true;
-    return '<div class="cl"><div class="t" style="background-image:url(\''+esc(u.gorseller[0]||'')+'\')"></div><div><b>'+esc(u.ad)+'</b><div class="mt">'+TL(u.fiyat)+'</div>'+
+  let top=0,fz=false,eksik=false,ozel=false;
+  $('#cl').innerHTML=c.map(x=>{const i=x.i;if(x.fz)fz=true;if(x.ozel)ozel=true;if(x.fiyat==null)eksik=true;else top+=x.fiyat*i.adet;
+    return '<div class="cl"><div class="t" style="background-image:url(\''+esc(x.img)+'\')"></div><div><b>'+esc(x.ad)+'</b><div class="mt">'+(x.fiyat==null?'Fiyat belirlenmedi':TL(x.fiyat)+(x.ozel?' / adet':''))+'</div>'+(x.ozel?'<div class="pill" style="margin-top:4px">Özel üretim: ödeme sonrası iptal edilemez</div>':'')+
     '<div class="qty" style="margin-top:8px"><button data-i="'+esc(i.id)+'" data-d="-1">−</button><span>'+i.adet+'</span><button data-i="'+esc(i.id)+'" data-d="1">+</button></div></div>'+
-    '<div style="text-align:right"><b>'+TL(u.fiyat*i.adet)+'</b><br><button class="chip" style="margin-top:8px" data-i="'+esc(i.id)+'" data-d="x">Kaldır</button></div></div>'}).join('');
-  $('#tp').textContent=TL(top);$('#adw').style.display=fz?'block':'none';$('#adr').required=fz;
+    '<div style="text-align:right"><b>'+(x.fiyat==null?'-':TL(x.fiyat*i.adet))+'</b><br><button class="chip" style="margin-top:8px" data-i="'+esc(i.id)+'" data-d="x">Kaldır</button></div></div>'}).join('');
+  $('#tp').textContent=TL(top);$('#adw').style.display=fz?'block':'none';$('#adr').required=fz;$('#gb').disabled=eksik;
+  $('#oz').style.display=ozel?'block':'none';
   $('#cl').querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=Cart.get(),x=k.find(i=>i.id===b.dataset.i);
     if(b.dataset.d==='x')k.splice(k.indexOf(x),1);else{x.adet=Math.min(x.adet+Number(b.dataset.d),99);if(x.adet<1)k.splice(k.indexOf(x),1)}Cart.set(k);ciz()});
 }
-$('#fm').onsubmit=async e=>{e.preventDefault();$('#er').textContent='';$('#gb').disabled=true;$('#gb').textContent='Gönderiliyor…';
+$('#fm').onsubmit=async e=>{e.preventDefault();if($('#oz').style.display!=='none'&&!$('#ozk').checked){$('#er').textContent='Özel üretim koşulunu onaylaman gerekiyor.';return}$('#er').textContent='';$('#gb').disabled=true;$('#gb').textContent='Gönderiliyor…';
   try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({islem:'siparis',bal:$('#bal').value,
       musteri:{ad:$('#ad').value,telefon:$('#tel').value,eposta:$('#ep').value,adres:$('#adr').value,not:$('#nt').value},kalemler:Cart.get()})});
     const j=await r.json();if(!j.ok)throw new Error(j.hata);
@@ -38,5 +45,5 @@ $('#fm').onsubmit=async e=>{e.preventDefault();$('#er').textContent='';$('#gb').
     window.scrollTo(0,0);
   }catch(x){$('#er').textContent=x.message||'Gönderilemedi, tekrar dene.'}
   $('#gb').disabled=false;$('#gb').textContent='Siparişi gönder'};
-urunler().then(l=>{P=l;ciz()}).catch(()=>{$('#bos').style.display='block';$('#bos').textContent='Sepet şu an yüklenemedi. Biraz sonra tekrar dene.'});
+Promise.all([urunler(),fiyatlar()]).then(([l,f])=>{P=l;FZ=f;ciz()}).catch(()=>{$('#bos').style.display='block';$('#bos').textContent='Sepet şu an yüklenemedi. Biraz sonra tekrar dene.'});
 </script></body></html>

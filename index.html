@@ -1,32 +1,706 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="mark.png"><link rel="stylesheet" href="style.css"><title>DDVector | Milli maketler ve 3D baskı</title>
-<meta name="description" content="3d Tarama, Modelleme, Prototipleme,Milli Maketler,Tersine Mühendislik, Endüstriyel/Yedek Parça, Kişisel Tasarım Çözümleri ve ücretsiz Tasarım Araçları."></head>
-<body data-p="index.html"><div id="hdr"></div>
-<section class="hero"><div class="w hero-in">
-  <div><div class="eyebrow">Tersine mühendislik · 3D baskı</div>
-  <h1 style="margin-top:16px">Gerçeğin ölçüsünde.<br><span class="ac">Elinde.</span></h1>
-  <p class="lead">Milli savunma ve araç maketlerini taratıyor, katı modele çeviriyor ve basıyoruz. Modeller, ürünler ve ücretsiz tasarım araçları burada.</p>
-  <div class="cta"><a class="btn ac" href="urunler.html">Ürünleri gör</a><a class="btn o" href="araclar.html">Ücretsiz araçlar</a></div></div>
-  <img src="logo.png" alt="DDVector logosu">
-</div></section>
-<div class="strip"><span><i>››</i> 3D tarama <i>››</i> Tersine mühendislik <i>››</i> Milli maketler <i>››</i> FDM ve reçine baskı <i>››</i> Parametrik araçlar <i>››</i> 3D tarama <i>››</i> Tersine mühendislik <i>››</i> Milli maketler <i>››</i> FDM ve reçine baskı <i>››</i> Parametrik araçlar</span></div>
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plaka Anahtarlık Fabrikası</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FontLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/TextGeometry.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .container { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 500px; max-width: 100%; }
+        h2 { color: #333; margin-top: 0; text-align: center; font-size: 20px; }
+        .form-group { margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+        label { font-weight: 600; color: #555; font-size: 14px; }
+        input[type="text"], input[type="number"] { width: 200px; padding: 8px 10px; box-sizing: border-box; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; text-align: right; }
+        input:read-only { background: #f5f5f5; color: #666; }
+        .full-width { width: 100%; display: block; margin-bottom: 8px; }
+        .full-width input { width: 100%; text-align: left; }
 
-<section class="sec"><div class="w"><div class="sh rv"><div><div class="eyebrow">Vitrin</div><h2 style="margin-top:10px">Öne çıkan ürünler</h2></div><a class="btn o" href="urunler.html">Tümü</a></div>
-<div class="grid" id="oc"><div class="empty" style="grid-column:1/-1">Yükleniyor…</div></div></div></section>
+        .vehicle-selector { display: flex; gap: 10px; margin-bottom: 15px; }
+        .vehicle-btn { flex: 1; padding: 12px; border: 2px solid #ddd; background: white; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; color: #666; transition: all 0.2s; text-align: center; }
+        .vehicle-btn:hover { border-color: #007bff; }
+        .vehicle-btn.active { border-color: #007bff; background: #e7f3ff; color: #007bff; }
+        .vehicle-btn .emoji { display: block; font-size: 22px; margin-bottom: 4px; }
 
-<section class="sec dk"><div class="w"><div class="rv"><div class="eyebrow">Üretim hattı</div><h2 style="margin-top:10px;max-width:640px">Parçadan modele, modelden ürüne</h2></div>
-<div class="steps rv" style="margin-top:36px">
-<div class="step"><b>01</b><h3>Tara</h3><p class="mt">Gerçek parça 3D tarayıcıyla taranır, ölçüsü dijitale alınır.</p></div>
-<div class="step"><b>02</b><h3>Modelle</h3><p class="mt">Tarama verisi CAD'de temiz bir katı modele dönüştürülür.</p></div>
-<div class="step"><b>03</b><h3>Bas</h3><p class="mt">Model FDM veya reçine yazıcıda ölçeğinde üretilir.</p></div>
-<div class="step"><b>04</b><h3>Bitir</h3><p class="mt">Yüzey işleme, boya ve montajla maket tamamlanır.</p></div></div></div></section>
+        .color-selector { display: flex; gap: 10px; margin-bottom: 15px; }
+        .color-btn { flex: 1; padding: 12px; border: 3px solid transparent; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; color: white; transition: all 0.2s; }
+        .color-btn.mavi { background: #003399; }
+        .color-btn.kirmizi { background: #CC0000; }
+        .color-btn.active { border-color: #333; box-shadow: 0 0 0 2px white inset; }
 
-<section class="sec"><div class="w"><div class="sh rv"><div><div class="eyebrow">Ücretsiz</div><h2 style="margin-top:10px">Tasarım araçları</h2></div><a class="btn o" href="araclar.html">Hepsi</a></div>
-<div class="grid rv" id="at"></div></div></section>
+        #canvas-container { width: 100%; height: 280px; background: #e9ecef; border-radius: 8px; margin: 15px 0; position: relative; overflow: hidden; cursor: grab; }
+        #canvas-container:active { cursor: grabbing; }
+        button.action-btn { background: #007bff; color: white; border: none; padding: 12px; width: 100%; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        button.action-btn:hover { background: #0056b3; }
+        button.action-btn:disabled { background: #ccc; cursor: not-allowed; }
+        hr { border: 0; border-top: 1px solid #eee; margin: 15px 0; }
+        .status { font-size: 12px; color: #28a745; text-align: center; font-weight: bold; margin-bottom: 10px; padding: 6px; border-radius: 4px; }
+        .status.error { color: #dc3545; background: #f8d7da; }
+        .status.loading { color: #856404; background: #fff3cd; }
+    </style>
+</head>
+<body>
 
-<section class="sec" style="padding-top:0"><div class="w"><div class="band rv"><div><h2>Yeni çalışmaları kaçırma</h2><p style="margin:10px 0 0;opacity:.92">Üretim süreci, videolar ve yeni modeller Instagram'da.</p></div><a class="btn" id="ig" target="_blank" rel="noopener">Instagram'da takip et</a></div></div></section>
-<div id="ftr"></div><script src="config.js"></script><script src="site.js"></script>
+<div class="container">
+    <h2>🚗 Plaka Anahtarlık Fabrikası</h2>
+
+    <label style="display:block; margin-bottom:6px;">Araç Tipi:</label>
+    <div class="vehicle-selector">
+        <button class="vehicle-btn active" id="btnAraba" onclick="setVehicle('araba')">
+            <span class="emoji">🚗</span>Otomobil
+        </button>
+        <button class="vehicle-btn" id="btnMoto" onclick="setVehicle('moto')">
+            <span class="emoji">🏍️</span>Motosiklet
+        </button>
+    </div>
+
+    <div class="form-group full-width" style="flex-direction: column; align-items: flex-start;">
+        <label for="plakaText">Plaka Yazısı:</label>
+        <input type="text" id="plakaText" value="06 DDV 18" oninput="updateKeychain()" style="margin-top: 5px;">
+    </div>
+
+    <div class="form-group full-width" style="flex-direction: column; align-items: flex-start;">
+        <label for="isimText">İsim (Alt Yazı):</label>
+        <input type="text" id="isimText" value="DD_VECTOR" oninput="updateKeychain()" style="margin-top: 5px;">
+    </div>
+
+    <label style="display:block; margin-bottom:6px;">TR Kutusu Rengi:</label>
+    <div class="color-selector">
+        <button class="color-btn mavi active" id="btnMavi" onclick="setColor('mavi')">🔵 MAVİ</button>
+        <button class="color-btn kirmizi" id="btnKirmizi" onclick="setColor('kirmizi')">🔴 KIRMIZI</button>
+    </div>
+
+    <hr>
+
+    <div class="form-group">
+        <label for="uzunlukInput">Uzunluk (mm):</label>
+        <input type="number" id="uzunlukInput" value="100" min="40" max="300" oninput="updateKeychain()">
+    </div>
+    <div class="form-group">
+        <label for="yukseklikInput">Yükseklik (mm):</label>
+        <input type="number" id="yukseklikInput" value="21.2" readonly>
+    </div>
+    <div class="form-group">
+        <label for="kalinlikInput">Kalınlık (mm):</label>
+        <input type="number" id="kalinlikInput" value="3" min="1" max="10" step="0.5" oninput="updateKeychain()">
+    </div>
+    <div class="form-group">
+        <label for="delikInput">Delik Çapı (mm):</label>
+        <input type="number" id="delikInput" value="5" min="2" max="10" step="0.5" oninput="updateKeychain()">
+    </div>
+
+    <div id="status" class="status loading">Font yükleniyor...</div>
+
+    <div id="canvas-container"></div>
+
+    <button class="action-btn" id="downloadBtn" onclick="downloadSTL()" disabled>📥 STL İndir</button>
+    <button class="action-btn" id="uretBtn" onclick="uretimIste()" disabled style="display:none;margin-top:8px;background:#ff5a1f">🛒 Benim için üret</button>
+</div>
+
 <script>
-$('#ig').href=INSTAGRAM;
-$('#at').innerHTML=TOOLS.map(t=>'<a class="tool" href="araclar.html?t='+encodeURIComponent(t.ad)+'"><h3>'+esc(t.ad)+'</h3><span class="mt">'+esc(t.acik)+'</span><span class="go">Aç ››</span></a>').join('');
-urunler().then(l=>{$('#oc').innerHTML=l.length?l.slice(0,4).map(kart).join(''):'<div class="empty" style="grid-column:1/-1">Ürünler çok yakında burada olacak.</div>'}).catch(()=>{$('#oc').innerHTML='<div class="empty" style="grid-column:1/-1">Ürünler şu an yüklenemedi. Biraz sonra tekrar dene.</div>'});
-</script></body></html>
+    let scene, camera, renderer, controls, keychainGroup, loadedFont = null;
+
+    const VEHICLE_SETTINGS = {
+        araba: { oran: 520 / 110, varsayilanUzunluk: 100, isim: 'Otomobil' },
+        moto:  { oran: 240 / 150, varsayilanUzunluk: 70,  isim: 'Motosiklet' }
+    };
+
+    const RENKLER = { mavi: 0x003399, kirmizi: 0xCC0000 };
+
+    let currentVehicle = 'araba';
+    let currentColor = 'mavi';
+
+    const KABARTMA_ORANI = 0.35;
+
+    function init3D() {
+        const container = document.getElementById('canvas-container');
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xe9ecef);
+
+        camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+        camera.position.set(0, -150, 90);
+        camera.up.set(0, 0, 1);
+        camera.lookAt(0, 0, 0);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        container.appendChild(renderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+        dirLight.position.set(20, -30, 50);
+        scene.add(dirLight);
+        const backLight = new THREE.DirectionalLight(0xffffff, 0.4);
+        backLight.position.set(-20, 30, -30);
+        scene.add(backLight);
+
+        loadFont();
+        animate();
+    }
+
+    function loadFont() {
+        const statusEl = document.getElementById('status');
+        const downloadBtn = document.getElementById('downloadBtn');
+        statusEl.innerText = "Font yükleniyor...";
+        statusEl.className = "status loading";
+
+        const loader = new THREE.FontLoader();
+        loader.load(
+            'Open_Sans_Regular.json',
+            function (font) {
+                loadedFont = font;
+                statusEl.innerText = "✅ Font yüklendi! Hazır.";
+                statusEl.className = "status";
+                downloadBtn.disabled = false;
+                document.getElementById('uretBtn').disabled = false;
+                updateKeychain();
+            },
+            undefined,
+            function () {
+                statusEl.innerText = "❌ Font yüklenemedi!";
+                statusEl.className = "status error";
+            }
+        );
+    }
+
+    function setVehicle(type) {
+        currentVehicle = type;
+        document.getElementById('btnAraba').classList.toggle('active', type === 'araba');
+        document.getElementById('btnMoto').classList.toggle('active', type === 'moto');
+        document.getElementById('uzunlukInput').value = VEHICLE_SETTINGS[type].varsayilanUzunluk;
+        updateKeychain();
+    }
+
+    function setColor(color) {
+        currentColor = color;
+        document.getElementById('btnMavi').classList.toggle('active', color === 'mavi');
+        document.getElementById('btnKirmizi').classList.toggle('active', color === 'kirmizi');
+        updateKeychain();
+    }
+
+    function hesaplaYukseklik(uzunluk) {
+        return (uzunluk / VEHICLE_SETTINGS[currentVehicle].oran).toFixed(1);
+    }
+
+    function createRoundedRectShape(width, height, radius) {
+        const shape = new THREE.Shape();
+        const x = -width / 2;
+        const y = -height / 2;
+        radius = Math.min(radius, width / 2, height / 2);
+
+        shape.moveTo(x, y + radius);
+        shape.lineTo(x, y + height - radius);
+        shape.quadraticCurveTo(x, y + height, x + radius, y + height);
+        shape.lineTo(x + width - radius, y + height);
+        shape.quadraticCurveTo(x + width, y + height, x + width, y + height - radius);
+        shape.lineTo(x + width, y + radius);
+        shape.quadraticCurveTo(x + width, y, x + width - radius, y);
+        shape.lineTo(x + radius, y);
+        shape.quadraticCurveTo(x, y, x, y + radius);
+        return shape;
+    }
+
+    function metniBol(metin) {
+        const parcalar = metin.trim().split(/\s+/);
+        if (parcalar.length <= 1) {
+            return { ust: metin, alt: '' };
+        }
+        const alt = parcalar.pop();
+        const ust = parcalar.join(' ');
+        return { ust: ust, alt: alt };
+    }
+
+    function updateKeychain() {
+        if (!scene || !loadedFont) return;
+        if (keychainGroup) scene.remove(keychainGroup);
+
+        keychainGroup = new THREE.Group();
+
+        const uzunluk = parseFloat(document.getElementById('uzunlukInput').value) || 100;
+        const yukseklik = parseFloat(hesaplaYukseklik(uzunluk));
+        document.getElementById('yukseklikInput').value = yukseklik;
+        
+        const kalinlik = parseFloat(document.getElementById('kalinlikInput').value) || 3;
+        const delikCap = parseFloat(document.getElementById('delikInput').value) || 5;
+        const plakaText = document.getElementById('plakaText').value || "06 DDV 18";
+        const isimText = document.getElementById('isimText').value || "DD_VECTOR";
+        const trRenk = RENKLER[currentColor];
+
+        const kabartmaYuksekligi = kalinlik * KABARTMA_ORANI;
+        const plakaYuksekligi = kalinlik - kabartmaYuksekligi;
+
+        // Malzemeler
+        const beyazMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.5 });
+        const siyahMat = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 0.5 });
+        const trMat = new THREE.MeshStandardMaterial({ color: trRenk, roughness: 0.3 });
+        const siyahTextMat = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 0.3 });
+        const beyazTextMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.3 });
+
+        // Oranlar
+        const kenarlikKalinlik = yukseklik * 0.07;
+        const isimlikYukseklik = yukseklik * 0.28;
+        const ustAlanYukseklik = yukseklik - isimlikYukseklik;
+
+        // DELİK: SOL ALT KÖŞE (isim barının hizasında)
+        const delikMerkezX = -uzunluk / 2 + kenarlikKalinlik + delikCap / 2 + 1;
+        const delikMerkezY = -yukseklik / 2 + kenarlikKalinlik + isimlikYukseklik / 2;
+
+        const beyazZ = plakaYuksekligi;
+
+        // ============================================
+        // 1. SİYAH KENARLIK - DELİKLİ
+        // ============================================
+        const disShape = createRoundedRectShape(uzunluk, yukseklik, 2);
+        const disDelik = new THREE.Path();
+        disDelik.absarc(delikMerkezX, delikMerkezY, delikCap / 2, 0, Math.PI * 2, true);
+        disShape.holes.push(disDelik);
+        
+        const disGeo = new THREE.ExtrudeGeometry(disShape, {
+            depth: plakaYuksekligi,
+            bevelEnabled: true,
+            bevelSegments: 2,
+            steps: 1,
+            bevelSize: 0.1,
+            bevelThickness: 0.1
+        });
+        disGeo.center();
+        const disMesh = new THREE.Mesh(disGeo, siyahMat);
+        disMesh.position.set(0, 0, plakaYuksekligi / 2);
+        keychainGroup.add(disMesh);
+
+        // ============================================
+        // 2. BEYAZ PLAKA - DELİKLİ
+        // ============================================
+        const icGenislik = uzunluk - kenarlikKalinlik * 2;
+        const icYukseklik = yukseklik - kenarlikKalinlik * 2;
+        const icShape = createRoundedRectShape(icGenislik, icYukseklik, 1);
+        
+        const icDelik = new THREE.Path();
+        icDelik.absarc(delikMerkezX, delikMerkezY, delikCap / 2, 0, Math.PI * 2, true);
+        icShape.holes.push(icDelik);
+        
+        const icGeo = new THREE.ExtrudeGeometry(icShape, {
+            depth: 0.2,
+            bevelEnabled: false
+        });
+        icGeo.center();
+        const icMesh = new THREE.Mesh(icGeo, beyazMat);
+        icMesh.position.set(0, 0, beyazZ + 0.1);
+        keychainGroup.add(icMesh);
+
+        // ============================================
+        // 3. TR KUTUSU
+        // ============================================
+        const trKutuCarpan = currentVehicle === 'moto' ? 0.55 : 0.7;
+        const trKutuGenislik = ustAlanYukseklik * trKutuCarpan;
+        const trKutuYukseklik = ustAlanYukseklik * trKutuCarpan;
+        const trKutuX = -uzunluk / 2 + kenarlikKalinlik + trKutuGenislik / 2 + 1;
+        const trKutuY = yukseklik / 2 - kenarlikKalinlik - trKutuYukseklik / 2 - 1;
+
+        const trKutuGeo = new THREE.BoxGeometry(trKutuGenislik, trKutuYukseklik, kabartmaYuksekligi);
+        const trKutuMesh = new THREE.Mesh(trKutuGeo, trMat);
+        trKutuMesh.position.set(trKutuX, trKutuY, beyazZ + 0.1 + kabartmaYuksekligi / 2);
+        keychainGroup.add(trKutuMesh);
+
+        // TR yazısı
+        const trFontSize = trKutuYukseklik * 0.6;
+        const trGeo = new THREE.TextGeometry("TR", {
+            font: loadedFont,
+            size: trFontSize,
+            height: kabartmaYuksekligi * 0.5,
+            curveSegments: 8
+        });
+        trGeo.computeBoundingBox();
+        const trWidth = trGeo.boundingBox.max.x - trGeo.boundingBox.min.x;
+        const trMesh = new THREE.Mesh(trGeo, beyazTextMat);
+        trMesh.position.set(
+            trKutuX - trWidth / 2,
+            trKutuY - trFontSize / 2.5,
+            beyazZ + 0.1 + kabartmaYuksekligi
+        );
+        keychainGroup.add(trMesh);
+
+        // ============================================
+        // 4. PLAKA YAZISI
+        // ============================================
+        const plakaYaziAlanX = trKutuX + trKutuGenislik / 2 + 2;
+        const plakaYaziAlanGenislik = (uzunluk / 2) - plakaYaziAlanX - kenarlikKalinlik - 2;
+
+        // Yazı alanının dikey sınırları
+        const ustAlanUst = yukseklik / 2 - kenarlikKalinlik;
+        const ustAlanAlt = -yukseklik / 2 + kenarlikKalinlik + isimlikYukseklik;
+
+        if (currentVehicle === 'araba') {
+            // ============================================
+            // OTOMOBİL: Tek satır
+            // Yazıyı biraz aşağı kaydırıyoruz ve fontu hafifçe küçültüyoruz
+            // ============================================
+            let plakaYaziFontSize = ustAlanYukseklik * 0.6; // %70 → %60
+            
+            // Yazı merkezini, üst kenarlıktan pay bırakarak konumlandır
+            // Üstten %15 pay, alttan %15 pay kalacak şekilde ortala
+            const ustBosluk = ustAlanYukseklik * 0.12; // Üstten pay
+            const altBosluk = ustAlanYukseklik * 0.12; // Alttan pay
+            const kullanilabilirYukseklik = ustAlanYukseklik - ustBosluk - altBosluk;
+            const plakaYaziY = ustAlanUst - ustBosluk - kullanilabilirYukseklik / 2;
+
+            let plakaTextGeo;
+            try {
+                plakaTextGeo = new THREE.TextGeometry(plakaText, {
+                    font: loadedFont,
+                    size: plakaYaziFontSize,
+                    height: kabartmaYuksekligi * 0.5,
+                    curveSegments: 8
+                });
+            } catch(e) {
+                plakaTextGeo = new THREE.TextGeometry("PLAKA", {
+                    font: loadedFont,
+                    size: plakaYaziFontSize,
+                    height: kabartmaYuksekligi * 0.5,
+                    curveSegments: 8
+                });
+            }
+            
+            plakaTextGeo.computeBoundingBox();
+            let plakaTextWidth = plakaTextGeo.boundingBox.max.x - plakaTextGeo.boundingBox.min.x;
+            let plakaTextHeight = plakaTextGeo.boundingBox.max.y - plakaTextGeo.boundingBox.min.y;
+
+            // Genişlik sığdır
+            if (plakaTextWidth > plakaYaziAlanGenislik && plakaTextWidth > 0) {
+                const scale = plakaYaziAlanGenislik / plakaTextWidth;
+                const newSize = plakaYaziFontSize * scale;
+                plakaTextGeo.dispose();
+                plakaTextGeo = new THREE.TextGeometry(plakaText, {
+                    font: loadedFont,
+                    size: newSize,
+                    height: kabartmaYuksekligi * 0.5,
+                    curveSegments: 8
+                });
+                plakaYaziFontSize = newSize;
+                plakaTextGeo.computeBoundingBox();
+                plakaTextWidth = plakaTextGeo.boundingBox.max.x - plakaTextGeo.boundingBox.min.x;
+            }
+
+            // Yükseklik sığdır
+            const maxYukseklik = kullanilabilirYukseklik * 0.9;
+            if (plakaTextHeight > maxYukseklik && plakaTextHeight > 0) {
+                const scale = maxYukseklik / plakaTextHeight;
+                const newSize = plakaYaziFontSize * scale;
+                plakaTextGeo.dispose();
+                plakaTextGeo = new THREE.TextGeometry(plakaText, {
+                    font: loadedFont,
+                    size: newSize,
+                    height: kabartmaYuksekligi * 0.5,
+                    curveSegments: 8
+                });
+                plakaYaziFontSize = newSize;
+                plakaTextGeo.computeBoundingBox();
+                plakaTextWidth = plakaTextGeo.boundingBox.max.x - plakaTextGeo.boundingBox.min.x;
+            }
+
+            const plakaTextMesh = new THREE.Mesh(plakaTextGeo, siyahTextMat);
+            plakaTextMesh.position.set(
+                plakaYaziAlanX + (plakaYaziAlanGenislik - plakaTextWidth) / 2,
+                plakaYaziY - plakaYaziFontSize / 2.5,
+                beyazZ + 0.1
+            );
+            keychainGroup.add(plakaTextMesh);
+
+        } else {
+            // ============================================
+            // MOTOSİKLET: İki satır
+            // ============================================
+            const bolunmus = metniBol(plakaText);
+            
+            const ustAlanToplam = ustAlanUst - ustAlanAlt;
+            const satirYukseklik = ustAlanToplam / 2;
+            
+            let plakaYaziFontSize = satirYukseklik * 0.65;
+            
+            const ustSatirY = ustAlanUst - satirYukseklik / 2;
+            const altSatirY = ustAlanAlt + satirYukseklik / 2;
+
+            // ---- ÜST SATIR ----
+            let ustGeo;
+            try {
+                ustGeo = new THREE.TextGeometry(bolunmus.ust, {
+                    font: loadedFont,
+                    size: plakaYaziFontSize,
+                    height: kabartmaYuksekligi * 0.5,
+                    curveSegments: 8
+                });
+            } catch(e) {
+                ustGeo = new THREE.TextGeometry(bolunmus.ust.replace(/[ÇĞİÖŞÜçğıöşü]/g, '?'), {
+                    font: loadedFont,
+                    size: plakaYaziFontSize,
+                    height: kabartmaYuksekligi * 0.5,
+                    curveSegments: 8
+                });
+            }
+            ustGeo.computeBoundingBox();
+            let ustWidth = ustGeo.boundingBox.max.x - ustGeo.boundingBox.min.x;
+            let ustHeight = ustGeo.boundingBox.max.y - ustGeo.boundingBox.min.y;
+
+            if (ustWidth > plakaYaziAlanGenislik && ustWidth > 0) {
+                const scale = plakaYaziAlanGenislik / ustWidth;
+                const newSize = plakaYaziFontSize * scale;
+                ustGeo.dispose();
+                ustGeo = new THREE.TextGeometry(bolunmus.ust, {
+                    font: loadedFont,
+                    size: newSize,
+                    height: kabartmaYuksekligi * 0.5,
+                    curveSegments: 8
+                });
+                plakaYaziFontSize = newSize;
+                ustGeo.computeBoundingBox();
+                ustWidth = ustGeo.boundingBox.max.x - ustGeo.boundingBox.min.x;
+            }
+
+            const maxSatirYukseklik = satirYukseklik * 0.75;
+            if (ustHeight > maxSatirYukseklik && ustHeight > 0) {
+                const scale = maxSatirYukseklik / ustHeight;
+                const newSize = plakaYaziFontSize * scale;
+                ustGeo.dispose();
+                ustGeo = new THREE.TextGeometry(bolunmus.ust, {
+                    font: loadedFont,
+                    size: newSize,
+                    height: kabartmaYuksekligi * 0.5,
+                    curveSegments: 8
+                });
+                plakaYaziFontSize = newSize;
+                ustGeo.computeBoundingBox();
+                ustWidth = ustGeo.boundingBox.max.x - ustGeo.boundingBox.min.x;
+            }
+
+            const ustMesh = new THREE.Mesh(ustGeo, siyahTextMat);
+            ustMesh.position.set(
+                plakaYaziAlanX + (plakaYaziAlanGenislik - ustWidth) / 2,
+                ustSatirY - plakaYaziFontSize / 2.5,
+                beyazZ + 0.1
+            );
+            keychainGroup.add(ustMesh);
+
+            // ---- ALT SATIR ----
+            if (bolunmus.alt && bolunmus.alt.trim() !== '') {
+                let altGeo;
+                try {
+                    altGeo = new THREE.TextGeometry(bolunmus.alt, {
+                        font: loadedFont,
+                        size: plakaYaziFontSize,
+                        height: kabartmaYuksekligi * 0.5,
+                        curveSegments: 8
+                    });
+                } catch(e) {
+                    altGeo = new THREE.TextGeometry(bolunmus.alt.replace(/[ÇĞİÖŞÜçğıöşü]/g, '?'), {
+                        font: loadedFont,
+                        size: plakaYaziFontSize,
+                        height: kabartmaYuksekligi * 0.5,
+                        curveSegments: 8
+                    });
+                }
+                altGeo.computeBoundingBox();
+                let altWidth = altGeo.boundingBox.max.x - altGeo.boundingBox.min.x;
+                let altHeight = altGeo.boundingBox.max.y - altGeo.boundingBox.min.y;
+
+                if (altWidth > plakaYaziAlanGenislik && altWidth > 0) {
+                    const scale = plakaYaziAlanGenislik / altWidth;
+                    const newSize = plakaYaziFontSize * scale;
+                    altGeo.dispose();
+                    altGeo = new THREE.TextGeometry(bolunmus.alt, {
+                        font: loadedFont,
+                        size: newSize,
+                        height: kabartmaYuksekligi * 0.5,
+                        curveSegments: 8
+                    });
+                    altGeo.computeBoundingBox();
+                    altWidth = altGeo.boundingBox.max.x - altGeo.boundingBox.min.x;
+                }
+
+                if (altHeight > maxSatirYukseklik && altHeight > 0) {
+                    const scale = maxSatirYukseklik / altHeight;
+                    const newSize = plakaYaziFontSize * scale;
+                    altGeo.dispose();
+                    altGeo = new THREE.TextGeometry(bolunmus.alt, {
+                        font: loadedFont,
+                        size: newSize,
+                        height: kabartmaYuksekligi * 0.5,
+                        curveSegments: 8
+                    });
+                    altGeo.computeBoundingBox();
+                    altWidth = altGeo.boundingBox.max.x - altGeo.boundingBox.min.x;
+                }
+
+                const altMesh = new THREE.Mesh(altGeo, siyahTextMat);
+                altMesh.position.set(
+                    plakaYaziAlanX + (plakaYaziAlanGenislik - altWidth) / 2,
+                    altSatirY - plakaYaziFontSize / 2.5,
+                    beyazZ + 0.1
+                );
+                keychainGroup.add(altMesh);
+            }
+        }
+
+        // ============================================
+        // 5. İSİM ŞERİDİ (SİYAH ZEMİN + BEYAZ YAZI) - DELİKLİ
+        // ============================================
+        const isimSeritY = -yukseklik / 2 + kenarlikKalinlik + isimlikYukseklik / 2;
+
+        const seritGenislik = icGenislik - 0.5;
+        const seritYukseklik = isimlikYukseklik * 0.85;
+        
+        const seritShape = new THREE.Shape();
+        const sx = -seritGenislik / 2;
+        const sy = -seritYukseklik / 2;
+        seritShape.moveTo(sx, sy);
+        seritShape.lineTo(sx + seritGenislik, sy);
+        seritShape.lineTo(sx + seritGenislik, sy + seritYukseklik);
+        seritShape.lineTo(sx, sy + seritYukseklik);
+        seritShape.lineTo(sx, sy);
+        
+        const delikYerelX = delikMerkezX;
+        const delikYerelY = delikMerkezY - isimSeritY;
+        
+        if (Math.abs(delikYerelX) < seritGenislik / 2 && Math.abs(delikYerelY) < seritYukseklik / 2) {
+            const seritDelik = new THREE.Path();
+            seritDelik.absarc(delikYerelX, delikYerelY, delikCap / 2, 0, Math.PI * 2, true);
+            seritShape.holes.push(seritDelik);
+        }
+        
+        const seritGeo = new THREE.ExtrudeGeometry(seritShape, {
+            depth: 0.15,
+            bevelEnabled: false
+        });
+        seritGeo.center();
+        
+        const seritMesh = new THREE.Mesh(seritGeo, siyahMat);
+        seritMesh.position.set(0, isimSeritY, beyazZ + 0.2);
+        keychainGroup.add(seritMesh);
+
+        // İsim yazısı (BEYAZ)
+        if (isimText.trim() !== "") {
+            const isimFontSize = isimlikYukseklik * 0.5;
+            let isimGeo;
+            try {
+                isimGeo = new THREE.TextGeometry(isimText, {
+                    font: loadedFont,
+                    size: isimFontSize,
+                    height: kabartmaYuksekligi * 0.5,
+                    curveSegments: 8
+                });
+            } catch(e) {
+                isimGeo = new THREE.TextGeometry("isim", {
+                    font: loadedFont,
+                    size: isimFontSize,
+                    height: kabartmaYuksekligi * 0.5,
+                    curveSegments: 8
+                });
+            }
+            isimGeo.computeBoundingBox();
+            let isimWidth = isimGeo.boundingBox.max.x - isimGeo.boundingBox.min.x;
+
+            const isimAlanSol = delikMerkezX + delikCap / 2 + 2;
+            const isimAlanGenislik = (uzunluk / 2 - kenarlikKalinlik - 1) - isimAlanSol;
+            
+            if (isimWidth > isimAlanGenislik && isimWidth > 0) {
+                const scale = isimAlanGenislik / isimWidth;
+                const newSize = isimFontSize * scale;
+                isimGeo.dispose();
+                isimGeo = new THREE.TextGeometry(isimText, {
+                    font: loadedFont,
+                    size: newSize,
+                    height: kabartmaYuksekligi * 0.5,
+                    curveSegments: 8
+                });
+                isimGeo.computeBoundingBox();
+                isimWidth = isimGeo.boundingBox.max.x - isimGeo.boundingBox.min.x;
+                const isimMesh = new THREE.Mesh(isimGeo, beyazTextMat);
+                isimMesh.position.set(
+                    isimAlanSol + (isimAlanGenislik - isimWidth) / 2,
+                    isimSeritY - newSize / 2.5,
+                    beyazZ + 0.3
+                );
+                keychainGroup.add(isimMesh);
+            } else {
+                const isimMesh = new THREE.Mesh(isimGeo, beyazTextMat);
+                isimMesh.position.set(
+                    isimAlanSol + (isimAlanGenislik - isimWidth) / 2,
+                    isimSeritY - isimFontSize / 2.5,
+                    beyazZ + 0.3
+                );
+                keychainGroup.add(isimMesh);
+            }
+        }
+
+        keychainGroup.position.set(0, 0, -kalinlik / 2);
+
+        scene.add(keychainGroup);
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+    }
+
+    function downloadSTL() {
+        if (!keychainGroup) {
+            alert("Model henüz yüklenmedi!");
+            return;
+        }
+
+        const exporter = new THREE.STLExporter();
+        const result = exporter.parse(keychainGroup, { binary: true });
+
+        const blob = new Blob([result], { type: 'application/octet-stream' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        
+        const plakaText = document.getElementById('plakaText').value || "plaka";
+        const arac = VEHICLE_SETTINGS[currentVehicle].isim;
+        link.download = `${plakaText.replace(/[^a-zA-Z0-9]/g, '_')}_${arac}_anahtarlik.stl`;
+        link.click();
+    }
+
+    // ddvector.com içinde açıldığında: modeli siteye gönderir (sepete eklemek için)
+    function uretimIste() {
+        if (!keychainGroup) { alert("Model henüz yüklenmedi!"); return; }
+        const sonuc = new THREE.STLExporter().parse(keychainGroup, { binary: true });
+        const bayt = new Uint8Array(sonuc.buffer, sonuc.byteOffset, sonuc.byteLength);
+        let ikili = '';
+        for (let i = 0; i < bayt.length; i += 0x8000) ikili += String.fromCharCode.apply(null, bayt.subarray(i, i + 0x8000));
+        const v = id => document.getElementById(id).value;
+        const arac = VEHICLE_SETTINGS[currentVehicle].isim;
+        const ozet = `${v('plakaText')} | ${v('isimText')} | ${arac} | ${currentColor === 'mavi' ? 'Mavi' : 'Kırmızı'} | ${v('uzunlukInput')}x${v('yukseklikInput')}x${v('kalinlikInput')} mm, delik ${v('delikInput')} mm`;
+        window.parent.postMessage({
+            tip: 'ddv-model', arac: 'plaka', ozet: ozet,
+            ad: (v('plakaText') || 'plaka').replace(/[^a-zA-Z0-9]/g, '_') + '_' + arac + '.stl',
+            veri: btoa(ikili)
+        }, '*');
+    }
+
+    window.addEventListener('resize', () => {
+        const container = document.getElementById('canvas-container');
+        if (camera && renderer) {
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+    });
+
+    window.onload = () => {
+        init3D();
+        if (window.parent !== window) document.getElementById('uretBtn').style.display = 'block';
+    };
+</script>
+
+</body>
+</html>
