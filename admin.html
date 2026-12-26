@@ -231,6 +231,7 @@ async function sil(id){const u=URUNLER.find(x=>x.id===id);
 async function yukleSiparis(){try{const r=await api({islem:'siparisler'});SIP=r.siparisler;DURUMLAR=r.durumlar;
   if($('#sf').options.length===1){DURUMLAR.forEach(d=>$('#sf').add(new Option(d,d)));$('#e_d').innerHTML=DURUMLAR.map(d=>`<option>${d}</option>`).join('');$('#e_d').value='Ödendi'}
   $('#ayuyari').innerHTML=r.eksikAyar&&r.eksikAyar.length?`<div class="uy">Tablodaki <b>Ayarlar</b> sayfasında boş alan var: <b>${r.eksikAyar.join(', ')}</b>. Doldurmazsan müşteri maillerinde banka bilgisi çıkmaz.</div>`:'';
+  $('#ayuyari').innerHTML+=r.mailHata?`<div class="uy">⚠ Mail gönderim hatası: ${esc(r.mailHata)}. Ayrıntı için tablodaki <b>Mailler</b> sayfasına bak.</div>`:'';
   cizSiparis()}catch(x){toast(x.message,1)}}
 function cizSiparis(){
   const bek=SIP.filter(s=>s.durum==='Ödeme bekleniyor').length,tal=SIP.filter(s=>s.talep).length;

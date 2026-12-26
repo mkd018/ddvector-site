@@ -1,6 +1,6 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="mark.png"><link rel="stylesheet" href="style.css"><title>Ürün | DDVector</title></head>
 <body data-p="urunler.html"><div id="hdr"></div>
-<div class="w"><div id="pd" class="pd"><div class="empty" style="grid-column:1/-1">Yükleniyor…</div></div></div>
+<div class="w"><p style="margin:26px 0 0"><a href="urunler.html" id="geri" style="text-decoration:none;font-weight:700;color:var(--mt)">← Ürünlere dön</a></p><div id="pd" class="pd"><div class="empty" style="grid-column:1/-1">Yükleniyor…</div></div></div>
 <div id="ftr"></div><script src="config.js"></script><script src="site.js"></script>
 <script>
 const id=new URLSearchParams(location.search).get('id');
@@ -8,6 +8,8 @@ urunler().then(l=>{
   const u=l.find(x=>x.id===id);
   if(!u){$('#pd').innerHTML='<div class="empty" style="grid-column:1/-1">Ürün bulunamadı. <a href="urunler.html"><b>Ürünlere dön</b></a></div>';return}
   document.title=u.ad+' | DDVector';let n=1;
+  $('#geri').href='urunler.html?tur='+(u.tur==='Fiziksel'?'fiziksel':'stl');
+  $('#geri').onclick=e=>{if(history.length>1&&document.referrer&&document.referrer.indexOf(location.host)>-1){e.preventDefault();history.back()}};
   const tk=u.stok===0;
   $('#pd').innerHTML='<div><div class="main-im" id="mi"></div><div class="th" id="th"></div></div>'+
   '<div><div class="pill">'+esc(u.kategori||'')+' · '+esc(u.tur)+'</div><h1 style="font-size:clamp(30px,4vw,46px);margin:10px 0 8px">'+esc(u.ad)+'</h1>'+

@@ -15,6 +15,7 @@
     <label>Teknoloji</label>
     <div class="opts"><button type="button" class="opt on" data-t="fdm"><b>FDM</b><span>PLA filament. Dayanıklı, büyük parçalara uygun, katman çizgileri görünür.</span></button>
     <button type="button" class="opt" data-t="sla"><b>SLA</b><span>Reçine. İnce detay, pürüzsüz yüzey, küçük parçalar için ideal.</span></button></div>
+    <div id="malw" style="display:none"><label>Malzeme (FDM)</label><div id="mals" style="display:flex;gap:8px;flex-wrap:wrap"></div><div class="mt" id="mald" style="font-size:13px;margin-top:6px"></div></div>
     <div style="display:flex;gap:14px;margin-top:6px;flex-wrap:wrap;align-items:end">
       <div style="flex:1;min-width:120px"><label>Ölçek (%)</label><input id="ol" type="number" min="10" max="500" value="100"></div>
       <div><label>Adet</label><div class="qty"><button type="button" id="m">−</button><span id="n">1</span><button type="button" id="p">+</button></div></div>
@@ -31,7 +32,15 @@
 </div></div>
 <div id="ftr"></div><script src="config.js"></script><script src="site.js"></script>
 <script>
-let F=null,T='fdm',N=1,SEQ=0,BIRIM=null,TM=0;
+let F=null,T='fdm',N=1,SEQ=0,BIRIM=null,TM=0,MAL='pla',MLIST=[];
+const MAD={pla:['PLA','Kolay basılır, ince detay için iyi, ekonomik.'],petg:['PETG','Daha dayanıklı ve esnek, darbeye dirençli.'],abs:['ABS','Isıya dayanıklı ve sert. Büyük düz parçalarda çekme yapabilir.']};
+fetch(API_URL+'?action=fiyatlar').then(r=>r.json()).then(j=>{MLIST=(j&&j.malzemeler)||[];if(MLIST.length&&MLIST.indexOf(MAL)<0)MAL=MLIST[0];malciz()}).catch(()=>{});
+function malciz(){
+  const w=$('#malw');w.style.display=(T==='fdm'&&MLIST.length>1)?'block':'none';
+  $('#mals').innerHTML=MLIST.map(m=>'<button type="button" class="chip'+(m===MAL?' on':'')+'" data-m="'+m+'">'+MAD[m][0]+'</button>').join('');
+  $('#mald').textContent=MAD[MAL]?MAD[MAL][1]:'';
+  $('#mals').querySelectorAll('button').forEach(b=>b.onclick=()=>{MAL=b.dataset.m;malciz();hesapla()});
+}
 const API=o=>fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}).then(r=>r.json());
 
 /* STL okuma: ikili ve ASCII; hacim (mm³) ve sınır kutusu */
@@ -70,7 +79,7 @@ async function dosya(f){
     $('#sec').classList.remove('dis');$('#go').style.display='none';hesapla()}
   catch(x){toast(x.message)}
 }
-document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{T=b.dataset.t;document.querySelectorAll('.opt').forEach(x=>x.classList.toggle('on',x===b));hesapla()});
+document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{T=b.dataset.t;document.querySelectorAll('.opt').forEach(x=>x.classList.toggle('on',x===b));malciz();hesapla()});
 $('#m').onclick=()=>{N=Math.max(1,N-1);$('#n').textContent=N;hesapla()};$('#p').onclick=()=>{N=Math.min(99,N+1);$('#n').textContent=N;hesapla()};
 $('#ol').oninput=hesapla;
 function olcek(){return Math.max(10,Math.min(500,Number($('#ol').value)||100))}
@@ -78,7 +87,7 @@ function hesapla(){
   if(!F)return;BIRIM=null;$('#ek').disabled=true;$('#fe').textContent='';$('#fy').textContent='…';$('#fa').textContent='';
   clearTimeout(TM);const s=++SEQ;
   TM=setTimeout(async()=>{
-    try{const j=await API({islem:'teklifHesapla',tek:T,hacim:F.hacim,boyut:F.boyut,olcek:olcek(),adet:N});
+    try{const j=await API({islem:'teklifHesapla',tek:T,mal:T==='fdm'?MAL:'',hacim:F.hacim,boyut:F.boyut,olcek:olcek(),adet:N});
       if(s!==SEQ)return;
       if(!j.ok){$('#fy').textContent='–';$('#fe').textContent=j.hata;return}
       BIRIM=j.birim;$('#fy').textContent=TL(j.toplam);$('#fa').textContent=N+' adet × '+TL(j.birim)+' · %'+olcek()+' ölçek';$('#ek').disabled=false;
@@ -98,7 +107,7 @@ $('#ek').onclick=async()=>{
     if(!F.dosya){const z=await paket(F.buf);
       if(z.veri.length>6000000)throw new Error('Dosya çok büyük. Şimdilik yaklaşık 4 MB sıkıştırılmış boyuta kadar yüklenebiliyor, daha büyük dosyalar için Instagram\'dan yaz.');
       const j=await API({islem:'ozelYukle',arac:'teklif',ad:F.ad,veri:z.veri,gz:z.gz});if(!j.ok)throw new Error(j.hata);F.dosya=j.dosya}
-    Cart.addOzel({id:'OZEL-'+F.dosya+'-'+Date.now(),arac:'teklif',tek:T,hacim:F.hacim,boyut:F.boyut,olcek:olcek(),adet:N,dosya:F.dosya,ozet:F.ad.slice(0,60),bf:{[N]:BIRIM}});
+    Cart.addOzel({id:'OZEL-'+F.dosya+'-'+Date.now(),arac:'teklif',tek:T,mal:T==='fdm'?MAL:'',hacim:F.hacim,boyut:F.boyut,olcek:olcek(),adet:N,dosya:F.dosya,ozet:F.ad.slice(0,60),bf:{[N]:BIRIM}});
     toast('Sepete eklendi');$('#go').style.display='block';
   }catch(x){toast(x.message||'Yüklenemedi, tekrar dene')}
   btn.textContent='Onayla ve sepete ekle';btn.disabled=BIRIM==null;

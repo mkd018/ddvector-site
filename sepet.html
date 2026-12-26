@@ -4,7 +4,7 @@
 <div id="bos" class="empty" style="display:none;margin-bottom:80px">Sepetin boş. <a href="urunler.html"><b>Ürünlere göz at</b></a></div>
 <div class="sc" id="sc" style="display:none">
   <div id="cl"></div>
-  <form class="box f" id="fm"><h3>Sipariş bilgileri</h3>
+  <form class="box f" id="fm"><h3>Sipariş bilgileri</h3><div id="os"></div>
     <label>Ad soyad</label><input id="ad" required><label>Telefon</label><input id="tel" type="tel" required>
     <label>E-posta</label><input id="ep" type="email" required><div id="adw"><label>Adres (fiziksel ürünler için)</label><textarea id="adr" rows="3"></textarea></div>
     <label>Not (isteğe bağlı)</label><input id="nt"><input class="hp" id="bal" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -20,14 +20,14 @@ let P=[],FZ={};
 const BEKLE={};
 async function teklifFiyatiAl(i){
   const k=i.id+':'+i.adet;if(BEKLE[k])return;BEKLE[k]=1;let b=null,h='';
-  try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({islem:'teklifHesapla',tek:i.tek,hacim:i.hacim,boyut:i.boyut,olcek:i.olcek,adet:i.adet})});
+  try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({islem:'teklifHesapla',tek:i.tek,mal:i.mal,hacim:i.hacim,boyut:i.boyut,olcek:i.olcek,adet:i.adet})});
     const j=await r.json();if(j.ok)b=j.birim;else h=j.hata}catch(e){h='Fiyat alınamadı'}
   const c=Cart.get(),x=c.find(y=>y.id===i.id);if(x){x.bf=x.bf||{};x.bf[i.adet]=b;x.hata=h;Cart.set(c)}
   ciz();
 }
 function satirlar(){
   return Cart.get().map(i=>{
-    if(i.ozel&&i.arac==='teklif'){const b=(i.bf||{})[i.adet];if(b===undefined)teklifFiyatiAl(i);return {i,ad:'Baskı teklifi: '+String(i.tek).toUpperCase()+' · %'+i.olcek+' · '+i.ozet,fiyat:b===undefined?null:b,bek:b===undefined,hata:i.hata,img:'',fz:true,ozel:true}}
+    if(i.ozel&&i.arac==='teklif'){const b=(i.bf||{})[i.adet];if(b===undefined)teklifFiyatiAl(i);return {i,ad:'Baskı teklifi: '+String(i.tek).toUpperCase()+(i.mal?'-'+String(i.mal).toUpperCase():'')+' · %'+i.olcek+' · '+i.ozet,fiyat:b===undefined?null:b,bek:b===undefined,hata:i.hata,img:'',fz:true,ozel:true}}
     if(i.ozel){const b=birimFiyat(FZ[i.arac],i.adet);return {i,ad:'Özel üretim: '+i.ozet,fiyat:b,img:'',fz:true,ozel:true}}
     const u=P.find(x=>x.id===i.id);return u?{i,ad:u.ad,fiyat:u.fiyat,img:u.gorseller[0]||'',fz:u.tur==='Fiziksel'}:null}).filter(Boolean);
 }
@@ -50,9 +50,17 @@ $('#fm').onsubmit=async e=>{e.preventDefault();if($('#oz').style.display!=='none
       musteri:{ad:$('#ad').value,telefon:$('#tel').value,eposta:$('#ep').value,adres:$('#adr').value,not:$('#nt').value},kalemler:Cart.get()})});
     const j=await r.json();if(!j.ok)throw new Error(j.hata);
     Cart.set([]);$('#sc').style.display='none';$('#bos').style.display='none';
-    $('#son').style.display='block';$('#son').innerHTML='<h2>Siparişin alındı</h2><p>Sipariş numaran: <b>'+esc(j.siparisNo)+'</b><br>Toplam: <b>'+TL(j.toplam)+'</b></p><p>Banka bilgilerini (IBAN) e-posta adresine gönderdim. Gelmediyse spam klasörüne de bak. Ödemeyi yaparken açıklamaya sipariş numaranı yaz.</p><p><a class="btn" href="siparis.html?no='+encodeURIComponent(j.siparisNo)+'">Siparişimi takip et</a> <a class="btn o" href="urunler.html">Alışverişe devam</a></p>';
+    $('#son').style.display='block';$('#son').innerHTML='<h2>Siparişin alındı</h2><p style="font-size:15px;margin-bottom:2px">Sipariş numaran</p><p style="font-size:28px;font-weight:800;margin:0 0 6px">'+esc(j.siparisNo)+'</p><p>Toplam: <b>'+TL(j.toplam)+'</b></p>'+(j.mail?'<p>Banka bilgilerini (IBAN) <b>e-posta adresine gönderdim</b>. Gelmediyse spam klasörüne de bak. Ödemeyi yaparken açıklamaya sipariş numaranı yaz.</p>':'<p><b>E-posta şu an gönderilemedi.</b> Merak etme, siparişin kayıtlı. Sipariş numaranı not al, banka bilgilerini sana ayrıca ileteceğim. İstersen Instagram\'dan da yazabilirsin.</p>')+'<p><a class="btn" href="siparis.html?no='+encodeURIComponent(j.siparisNo)+'">Siparişimi takip et</a> <a class="btn o" href="urunler.html">Alışverişe devam</a></p>';
     window.scrollTo(0,0);
   }catch(x){$('#er').textContent=x.message||'Gönderilemedi, tekrar dene.'}
   $('#gb').disabled=false;$('#gb').textContent='Siparişi gönder'};
+function oturumSatir(){
+  const o=Oturum.get(),k=$('#os');
+  if(o&&o.t){if(!$('#ad').value)$('#ad').value=o.a||'';$('#ep').value=o.e;
+    k.innerHTML='<div class="mt" style="font-size:14px;margin:8px 0">Giriş yapıldı: <b>'+esc(o.e)+'</b> · <a href="#" id="oc" style="color:var(--ink)">Çıkış</a></div>';
+    $('#oc').onclick=e=>{e.preventDefault();Oturum.sil();oturumSatir()}}
+  else{k.innerHTML='<div id="gbs" style="margin:10px 0 2px"></div>';googleDugme($('#gbs'),()=>oturumSatir())}
+}
+oturumSatir();
 Promise.all([urunler(),fiyatlar()]).then(([l,f])=>{P=l;FZ=f;ciz()}).catch(()=>{$('#bos').style.display='block';$('#bos').textContent='Sepet şu an yüklenemedi. Biraz sonra tekrar dene.'});
 </script></body></html>

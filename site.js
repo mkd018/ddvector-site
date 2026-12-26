@@ -60,3 +60,48 @@ function iskelet(){
     fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({islem:'ziyaret',sayfa:s,ziyaretci:v}),keepalive:true}).catch(()=>{})}catch(e){}
 }
 document.addEventListener('DOMContentLoaded',iskelet);
+
+/* ---------- oturum: e-posta kodu veya Google ile giriş ---------- */
+const Oturum={
+  get(){try{return JSON.parse(localStorage.getItem('ddo')||'null')}catch(e){return null}},
+  set(o){try{localStorage.setItem('ddo',JSON.stringify(o))}catch(e){}},
+  sil(){try{localStorage.removeItem('ddo')}catch(e){}}
+};
+async function sunucu(o){
+  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});
+  const j=await r.json();if(!j.ok)throw new Error(j.hata||'Hata');return j;
+}
+let _site=null;
+async function siteAyar(){
+  if(_site)return _site;
+  try{const r=await fetch(API_URL+'?action=site');const j=await r.json();_site=j.ok?j:{}}catch(e){_site={}}
+  return _site;
+}
+function gsiYukle(){
+  return new Promise((ok,hata)=>{if(window.google&&google.accounts&&google.accounts.id)return ok();
+    const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=ok;s.onerror=()=>hata(new Error('Google yüklenemedi'));document.head.appendChild(s)});
+}
+// Google ayarlıysa düğmeyi çizer ve true döner; değilse false
+async function googleDugme(kap,gir){
+  const a=await siteAyar();if(!a.googleClientId)return false;
+  try{await gsiYukle()}catch(e){return false}
+  google.accounts.id.initialize({client_id:a.googleClientId,callback:async r=>{
+    try{const j=await sunucu({islem:'googleGiris',credential:r.credential});Oturum.set({t:j.oturum,e:j.eposta,a:j.ad});gir(j)}catch(x){toast(x.message)}}});
+  google.accounts.id.renderButton(kap,{theme:'outline',size:'large',text:'continue_with',locale:'tr',width:280});
+  return true;
+}
+// Giriş kutusu: Google (varsa) + e-postaya 6 haneli kod
+function girisKutusu(kap,gir,baslik){
+  kap.innerHTML='<div class="box f" style="max-width:520px"><h3>'+esc(baslik||'Giriş yap')+'</h3><p class="mt" style="margin:6px 0 0;font-size:14px">Sipariş numarası gerekmez. Siparişlerin e-posta adresine göre bulunur.</p>'+
+   '<div id="gdb" style="margin:14px 0 4px"></div><div id="gv" class="mt" style="font-size:13px;margin:8px 0 0;display:none">veya e-postanla devam et</div>'+
+   '<div id="gk1"><label>E-posta</label><input id="gep" type="email" autocomplete="email" placeholder="ornek@gmail.com"><button type="button" class="btn" style="margin-top:12px" id="gkb">Kod gönder</button></div>'+
+   '<div id="gk2" style="display:none"><p class="mt" style="margin:12px 0 0;font-size:14px">Bu e-postayla verilmiş bir sipariş varsa 6 haneli kod gönderdik. Gelmezse spam klasörüne de bak.</p><label>Kod</label><input id="gkod" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456"><button type="button" class="btn" style="margin-top:12px" id="gok">Giriş yap</button> <button type="button" class="chip" id="gger">Başka e-posta</button></div>'+
+   '<div class="err" id="ger"></div></div>';
+  const hata=m=>{$('#ger').textContent=m||''};
+  googleDugme($('#gdb'),gir).then(v=>{if(v)$('#gv').style.display='block'});
+  $('#gkb').onclick=async()=>{hata();const e=$('#gep').value.trim();if(!e){hata('E-posta yaz');return}
+    $('#gkb').disabled=true;try{await sunucu({islem:'kodIste',eposta:e});$('#gk1').style.display='none';$('#gk2').style.display='block';$('#gkod').focus()}catch(x){hata(x.message)}$('#gkb').disabled=false};
+  $('#gok').onclick=async()=>{hata();$('#gok').disabled=true;
+    try{const j=await sunucu({islem:'kodDogrula',eposta:$('#gep').value.trim(),kod:$('#gkod').value});Oturum.set({t:j.oturum,e:j.eposta,a:j.ad});gir(j)}catch(x){hata(x.message)}$('#gok').disabled=false};
+  $('#gger').onclick=()=>{hata();$('#gk2').style.display='none';$('#gk1').style.display='block'};
+}
