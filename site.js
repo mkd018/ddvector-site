@@ -60,6 +60,9 @@ function iskelet(){
     fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({islem:'ziyaret',sayfa:s,ziyaretci:v}),keepalive:true}).catch(()=>{})}catch(e){}
 }
 document.addEventListener('DOMContentLoaded',iskelet);
+// Geri tuşuyla dönülen (önbellekten gelen) sayfalarda ve başka sekmede sepet değişince sayacı güncelle
+window.addEventListener('pageshow',()=>Cart.ui());
+window.addEventListener('storage',e=>{if(e.key==='ddcart')Cart.ui()});
 
 /* ---------- oturum: e-posta kodu veya Google ile giriş ---------- */
 const Oturum={
