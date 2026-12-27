@@ -29,7 +29,7 @@ input:read-only{background:#eeece7;color:#6d7077}
 .vehicle-btn{border:2px solid #d9d6ce;background:#fff}.vehicle-btn.active{border-color:#16171a;background:#16171a;color:#fff}.emoji{margin-right:6px}
 .color-btn{color:#fff;border:3px solid transparent}.mavi{background:#039}.kirmizi{background:#c00}.color-btn.active{border-color:#16171a;box-shadow:inset 0 0 0 2px #fff}
 hr{border:0;border-top:1px solid #d9d6ce;margin:10px 0}
-.alt button{flex:1;min-width:180px;padding:13px;border-radius:99px;border:1.5px solid #16171a;background:transparent;font:inherit;font-weight:700;cursor:pointer}
+.alt button{flex:1;min-width:160px;padding:13px;border-radius:99px;border:1.5px solid #16171a;background:transparent;font:inherit;font-weight:700;cursor:pointer}
 .alt button.uret{background:#ff5a1f;border-color:#ff5a1f;color:#fff}.alt button:disabled{opacity:.45}
 @media(max-width:760px){.container{display:flex;flex-direction:column;padding:12px;gap:8px}#canvas-container{order:-1;height:240px;min-height:240px;flex:none}input{font-size:16px}}
 </style>
@@ -91,7 +91,7 @@ hr{border:0;border-top:1px solid #d9d6ce;margin:10px 0}
 <div id="status" class="status loading">Font yükleniyor...</div>
 
     <div id="canvas-container"></div>
-<div class="alt"><button class="uret" id="uretBtn" onclick="uretimIste()" disabled>🛒 Benim için üret</button><button class="indir" id="downloadBtn" onclick="downloadSTL()" disabled>📥 STL İndir</button></div>
+<div class="alt"><button class="uret" id="uretBtn" onclick="uretimIste()" disabled>🛒 Benim için üret</button><button class="indir" id="mfBtn" onclick="download3MF()" disabled>🎨 Renkli 3MF indir</button><button class="indir" id="downloadBtn" onclick="downloadSTL()" disabled>📥 STL İndir</button></div>
 </div>
 <script>
     let scene, camera, renderer, controls, keychainGroup, loadedFont = null;
@@ -151,6 +151,7 @@ hr{border:0;border-top:1px solid #d9d6ce;margin:10px 0}
         if (typeof FONTLAR === 'undefined') { durum.innerText = '❌ fontlar.js yüklenemedi!'; durum.className = 'status error'; return; }
         durum.innerText = '✅ Hazır.'; durum.className = 'status';
         document.getElementById('downloadBtn').disabled = false;
+        document.getElementById('mfBtn').disabled = false;
         document.getElementById('uretBtn').disabled = false;
         fontDegis();
     }
@@ -244,7 +245,7 @@ hr{border:0;border-top:1px solid #d9d6ce;margin:10px 0}
         // ============================================
         const disShape = createRoundedRectShape(uzunluk, yukseklik, 2);
         const disDelik = new THREE.Path();
-        disDelik.absarc(delikMerkezX, delikMerkezY, delikCap / 2, 0, Math.PI * 2, true);
+        disDelik.absarc(delikMerkezX, delikMerkezY, delikCap / 2, 0, Math.PI * 2, false);
         disShape.holes.push(disDelik);
         
         const disGeo = new THREE.ExtrudeGeometry(disShape, {
@@ -268,7 +269,7 @@ hr{border:0;border-top:1px solid #d9d6ce;margin:10px 0}
         const icShape = createRoundedRectShape(icGenislik, icYukseklik, 1);
         
         const icDelik = new THREE.Path();
-        icDelik.absarc(delikMerkezX, delikMerkezY, delikCap / 2, 0, Math.PI * 2, true);
+        icDelik.absarc(delikMerkezX, delikMerkezY, delikCap / 2, 0, Math.PI * 2, false);
         icShape.holes.push(icDelik);
         
         const icGeo = new THREE.ExtrudeGeometry(icShape, {
@@ -554,12 +555,12 @@ hr{border:0;border-top:1px solid #d9d6ce;margin:10px 0}
         
         if (Math.abs(delikYerelX) < seritGenislik / 2 && Math.abs(delikYerelY) < seritYukseklik / 2) {
             const seritDelik = new THREE.Path();
-            seritDelik.absarc(delikYerelX, delikYerelY, delikCap / 2, 0, Math.PI * 2, true);
+            seritDelik.absarc(delikYerelX, delikYerelY, delikCap / 2, 0, Math.PI * 2, false);
             seritShape.holes.push(seritDelik);
         }
         
         const seritGeo = new THREE.ExtrudeGeometry(seritShape, {
-            depth: 0.15,
+            depth: 0.4,
             bevelEnabled: false
         });
         seritGeo.center();
@@ -651,6 +652,65 @@ hr{border:0;border-top:1px solid #d9d6ce;margin:10px 0}
         const plakaText = document.getElementById('plakaText').value || "plaka";
         const arac = VEHICLE_SETTINGS[currentVehicle].isim;
         link.download = `${plakaText.replace(/[^a-zA-Z0-9]/g, '_')}_${arac}_anahtarlik.stl`;
+        link.click();
+    }
+
+    // Renkli 3MF: her parça ayrı, filament numarası atanmış (1 beyaz, 2 siyah, 3 TR rengi)
+    function uret3MF() {
+        keychainGroup.updateMatrixWorld(true);
+        const kutu = new THREE.Box3().setFromObject(keychainGroup);
+        const nesneler = [], ayar = [], bilesen = [];
+        const v = new THREE.Vector3();
+        keychainGroup.children.forEach(m => {
+            const renk = m.material.color.getHex(), no = renk === 0xFFFFFF ? 1 : renk === 0x000000 ? 2 : 3;
+            const p = m.geometry.attributes.position, ix = m.geometry.index;
+            const harita = new Map(), nokta = [], ucgen = [];
+            const al = i => {
+                v.fromBufferAttribute(p, ix ? ix.getX(i) : i).applyMatrix4(m.matrixWorld);
+                const k = `x="${v.x.toFixed(3)}" y="${v.y.toFixed(3)}" z="${(v.z - kutu.min.z).toFixed(3)}"`;
+                if (!harita.has(k)) { harita.set(k, nokta.length); nokta.push(`<vertex ${k}/>`); }
+                return harita.get(k);
+            };
+            for (let i = 0; i < (ix ? ix.count : p.count); i += 3) {
+                const a = al(i), b = al(i + 1), c = al(i + 2);
+                if (a !== b && b !== c && a !== c) ucgen.push(`<triangle v1="${a}" v2="${b}" v3="${c}"/>`);
+            }
+            if (!ucgen.length) return;
+            const id = nesneler.length + 1;
+            nesneler.push(`<object id="${id}" type="model"><mesh><vertices>${nokta.join('')}</vertices><triangles>${ucgen.join('')}</triangles></mesh></object>`);
+            bilesen.push(`<component objectid="${id}"/>`);
+            ayar.push(`<part id="${id}" subtype="normal_part"><metadata key="name" value="parca_${id}"/><metadata key="extruder" value="${no}"/></part>`);
+        });
+        const ana = nesneler.length + 1, bas = '<?xml version="1.0" encoding="UTF-8"?>';
+        return zipYap({
+            '[Content_Types].xml': bas + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>',
+            '_rels/.rels': bas + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="r0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>',
+            '3D/3dmodel.model': bas + `<model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Application">BambuStudio-01.09.00.00</metadata><resources>${nesneler.join('')}<object id="${ana}" type="model"><components>${bilesen.join('')}</components></object></resources><build><item objectid="${ana}" transform="1 0 0 0 1 0 0 0 1 130 130 0"/></build></model>`,
+            'Metadata/model_settings.config': bas + `<config><object id="${ana}"><metadata key="name" value="plaka_anahtarlik"/><metadata key="extruder" value="1"/>${ayar.join('')}</object></config>`
+        });
+    }
+
+    // sıkıştırmasız ZIP (ek kütüphane gerekmez)
+    function zipYap(dosyalar) {
+        const T = new TextEncoder(), parca = [], dizin = [];
+        const crc = d => { let c = -1; for (let i = 0; i < d.length; i++) { c ^= d[i]; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } return (c ^ -1) >>> 0; };
+        const baslik = (boy, alan) => { const b = new DataView(new ArrayBuffer(boy)); alan.forEach(([o, n, d]) => n === 2 ? b.setUint16(o, d, true) : b.setUint32(o, d, true)); return new Uint8Array(b.buffer); };
+        let konum = 0;
+        for (const ad in dosyalar) {
+            const n = T.encode(ad), d = T.encode(dosyalar[ad]), c = crc(d);
+            const yerel = baslik(30, [[0,4,0x04034b50],[4,2,20],[12,2,33],[14,4,c],[18,4,d.length],[22,4,d.length],[26,2,n.length]]);
+            dizin.push(baslik(46, [[0,4,0x02014b50],[4,2,20],[6,2,20],[14,2,33],[16,4,c],[20,4,d.length],[24,4,d.length],[28,2,n.length],[42,4,konum]]), n);
+            parca.push(yerel, n, d); konum += 30 + n.length + d.length;
+        }
+        const boy = dizin.reduce((a, x) => a + x.length, 0), say = dizin.length / 2;
+        return new Blob([...parca, ...dizin, baslik(22, [[0,4,0x06054b50],[8,2,say],[10,2,say],[12,4,boy],[16,4,konum]])], { type: 'model/3mf' });
+    }
+
+    function download3MF() {
+        if (!keychainGroup) return;
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(uret3MF());
+        link.download = (document.getElementById('plakaText').value || 'plaka').replace(/[^a-zA-Z0-9]/g, '_') + '_anahtarlik.3mf';
         link.click();
     }
 
