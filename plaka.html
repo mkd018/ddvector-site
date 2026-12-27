@@ -62,6 +62,8 @@ hr{border:0;border-top:1px solid #d9d6ce;margin:10px 0}
     <div class="form-group"><label for="fontSec">Yazı tipi:</label><select id="fontSec" onchange="fontDegis()"><option value="open-sans">Open Sans</option><option value="roboto">Roboto</option><option value="montserrat">Montserrat</option><option value="oswald">Oswald (dar)</option><option value="bebas-neue">Bebas Neue</option></select></div>
     <div class="form-group"><label for="agirlikSec">Yazı kalınlığı:</label><select id="agirlikSec" onchange="fontDegis()"><option value="400">Normal</option><option value="700" selected>Kalın</option></select></div>
 
+    <div class="form-group"><label for="plakaBoy">Plaka yazı boyutu:</label><input type="range" id="plakaBoy" min="80" max="200" step="5" value="140" oninput="updateKeychain()" style="width:170px;padding:0;border:0;accent-color:#ff5a1f"></div>
+    <div class="form-group"><label for="isimBoy">İsim yazı boyutu:</label><input type="range" id="isimBoy" min="80" max="200" step="5" value="130" oninput="updateKeychain()" style="width:170px;padding:0;border:0;accent-color:#ff5a1f"></div>
     <label style="display:block; margin-bottom:6px;">TR Kutusu Rengi:</label>
     <div class="color-selector">
         <button class="color-btn mavi active" id="btnMavi" onclick="setColor('mavi')">🔵 MAVİ</button>
@@ -201,6 +203,16 @@ hr{border:0;border-top:1px solid #d9d6ce;margin:10px 0}
         const alt = parcalar.pop();
         const ust = parcalar.join(' ');
         return { ust: ust, alt: alt };
+    }
+
+    // yazıyı seçilen oranda büyütür, alandan taşırmaz ve alanın ortasına koyar
+    function boyutla(mesh, kutuId, x, y, en, boy) {
+        const g = mesh.geometry; g.computeBoundingBox();
+        const b = g.boundingBox, w = b.max.x - b.min.x, h = b.max.y - b.min.y;
+        if (!(w > 0 && h > 0)) return;
+        const k = Math.min(document.getElementById(kutuId).value / 100, en / w, boy / h);
+        g.translate(-(b.min.x + b.max.x) / 2, -(b.min.y + b.max.y) / 2, 0); g.scale(k, k, 1);
+        mesh.position.x = x; mesh.position.y = y;
     }
 
     function updateKeychain() {
@@ -397,6 +409,7 @@ hr{border:0;border-top:1px solid #d9d6ce;margin:10px 0}
                 plakaYaziY - plakaYaziFontSize / 2.5,
                 beyazZ + 0.1
             );
+            boyutla(plakaTextMesh, 'plakaBoy', plakaYaziAlanX + plakaYaziAlanGenislik / 2, (ustAlanUst + ustAlanAlt) / 2, plakaYaziAlanGenislik, (ustAlanUst - ustAlanAlt) * 0.86);
             keychainGroup.add(plakaTextMesh);
 
         } else {
@@ -471,6 +484,7 @@ hr{border:0;border-top:1px solid #d9d6ce;margin:10px 0}
                 ustSatirY - plakaYaziFontSize / 2.5,
                 beyazZ + 0.1
             );
+            boyutla(ustMesh, 'plakaBoy', plakaYaziAlanX + plakaYaziAlanGenislik / 2, ustSatirY, plakaYaziAlanGenislik, satirYukseklik * 0.88);
             keychainGroup.add(ustMesh);
 
             // ---- ALT SATIR ----
@@ -529,7 +543,8 @@ hr{border:0;border-top:1px solid #d9d6ce;margin:10px 0}
                     altSatirY - plakaYaziFontSize / 2.5,
                     beyazZ + 0.1
                 );
-                keychainGroup.add(altMesh);
+                boyutla(altMesh, 'plakaBoy', plakaYaziAlanX + plakaYaziAlanGenislik / 2, altSatirY, plakaYaziAlanGenislik, satirYukseklik * 0.88);
+            keychainGroup.add(altMesh);
             }
         }
 
@@ -612,6 +627,7 @@ hr{border:0;border-top:1px solid #d9d6ce;margin:10px 0}
                     isimSeritY - newSize / 2.5,
                     beyazZ + 0.3
                 );
+                boyutla(isimMesh, 'isimBoy', isimAlanSol + isimAlanGenislik / 2, isimSeritY, isimAlanGenislik, seritYukseklik * 0.9);
                 keychainGroup.add(isimMesh);
             } else {
                 const isimMesh = new THREE.Mesh(isimGeo, beyazTextMat);
@@ -620,6 +636,7 @@ hr{border:0;border-top:1px solid #d9d6ce;margin:10px 0}
                     isimSeritY - isimFontSize / 2.5,
                     beyazZ + 0.3
                 );
+                boyutla(isimMesh, 'isimBoy', isimAlanSol + isimAlanGenislik / 2, isimSeritY, isimAlanGenislik, seritYukseklik * 0.9);
                 keychainGroup.add(isimMesh);
             }
         }
