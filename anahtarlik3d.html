@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Parametrik Anahtarlık Fabrikası</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FontLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/TextGeometry.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
+    <style>*{box-sizing:border-box}body{margin:0;padding:0;min-height:0;height:auto;overflow:hidden;background:transparent;color:#16171a;font:14px/1.4 "Segoe UI",system-ui,sans-serif;display:block}
+.container{display:grid;grid-template-columns:340px 1fr;grid-template-rows:1fr auto;gap:10px 18px;width:auto;max-width:none;margin:0;background:#f8f7f3;border:1px solid #d9d6ce;border-radius:18px;padding:16px;box-shadow:none}
+.ayar{grid-column:1;grid-row:1/3}h2{display:none}
+#canvas-container{grid-column:2;grid-row:1;position:relative;width:auto;height:auto;min-height:420px;min-width:0;margin:0;border:0;border-radius:12px;overflow:hidden;background:#e9ecef}
+#canvas-container canvas{position:absolute;display:block}
+.alt{grid-column:2;grid-row:2;display:flex;gap:10px;flex-wrap:wrap}.alt button{flex:1;min-width:160px}.mf{padding:13px;border-radius:99px;border:1.5px solid #16171a;background:transparent;font:inherit;font-weight:700;cursor:pointer}#downloadBtn{margin:0;padding:13px;border:0;border-radius:99px;background:#ff5a1f;color:#fff;font:inherit;font-weight:700;cursor:pointer}#downloadBtn:disabled{opacity:.45}
+.form-group{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.full-width{display:block}label{font-weight:600}
+input,select{width:120px;padding:8px 10px;border:1.5px solid #d9d6ce;border-radius:10px;font:inherit;background:#fff}select{width:180px}
+.status{font-size:12px;color:#2d7a46}.status.error{color:#b3261e}hr{border:0;border-top:1px solid #d9d6ce}
+@media(max-width:760px){.container{display:flex;flex-direction:column;padding:12px}#canvas-container{order:-1;height:260px;min-height:260px;flex:none}input,select{font-size:16px}}
+</style>
+<script src="ucmf.js"></script>
+</head>
+<body>
+
+<div class="container">
+<div class="ayar">
+    <h2>🔑 3D Anahtarlık Fabrikası</h2>
+    
+    <div class="form-group full-width" style="flex-direction: column; align-items: flex-start;">
+        <label for="textInput">Anahtarlık Metni:</label>
+        <input type="text" id="textInput" value="DD_VECTOR" oninput="updateKeychain()" style="width: 100%; text-align: left; margin-top: 5px; padding: 8px;" placeholder="Türkçe karakter: ÇĞİÖŞÜ">
+    </div>
+
+    <div class="form-group">
+        <label for="fontSelect">Yazı Tipi:</label>
+        <select id="fontSelect" onchange="changeFont()">
+            <option value="Open_Sans_Regular.json">Open Sans - Normal</option>
+            <option value="Open_Sans_Italic.json">Open Sans - İtalik</option>
+            <option value="Roboto_Regular.json">Roboto - Normal</option>
+            <option value="Roboto_Italic.json">Roboto - İtalik</option>
+        </select>
+    </div>
+
+    <div id="status" class="status loading">Font yükleniyor...</div>
+
+    <hr>
+
+    <div class="form-group">
+        <label for="widthInput">Genişlik (X - mm):</label>
+        <input type="number" id="widthInput" value="100" min="40" max="200" oninput="updateKeychain()">
+    </div>
+    <div class="form-group">
+        <label for="heightInput">Yükseklik (Y - mm):</label>
+        <input type="number" id="heightInput" value="30" min="20" max="80" oninput="updateKeychain()">
+    </div>
+    <div class="form-group">
+        <label for="thicknessInput">Toplam Kalınlık (Z - mm):</label>
+        <input type="number" id="thicknessInput" value="3.5" min="1" max="10" step="0.5" oninput="updateKeychain()">
+    </div>
+    <div class="form-group">
+        <label for="holeInput">Delik Çapı (mm):</label>
+        <input type="number" id="holeInput" value="4.5" min="2" max="10" step="0.5" oninput="updateKeychain()">
+    </div>
+    <div class="form-group">
+        <label for="radiusInput">Kenar Yuvarlama (Radius):</label>
+        <input type="number" id="radiusInput" value="4" min="0" max="15" step="0.5" oninput="updateKeychain()">
+    </div>
+
+    </div>
+<div id="canvas-container"></div>
+
+    <div class="alt"><button class="mf" onclick="indir3MF(keychainGroup, document.getElementById('textInput').value || 'anahtarlik')">🎨 Renkli 3MF indir</button><button id="downloadBtn" onclick="downloadSTL()">STL İndir</button></div>
+</div>
+
+<script>
+    let scene, camera, renderer, controls, keychainGroup, loadedFont = null;
+
+    // Kabartma payı - toplam kalınlığın ne kadarı yazı için ayrılır
+    const KABARTMA_ORANI = 0.35; // Toplam kalınlığın %35'i kabartma
+
+    function init3D() {
+        const container = document.getElementById('canvas-container');
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xe9ecef);
+
+        camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+        camera.position.set(0, -110, 70);
+        camera.up.set(0, 0, 1);
+        camera.lookAt(0, 0, 0);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        container.appendChild(renderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(10, -20, 40);
+        scene.add(dirLight);
+        const backLight = new THREE.DirectionalLight(0xffffff, 0.3);
+        backLight.position.set(-10, 20, -30);
+        scene.add(backLight);
+
+        const defaultFont = document.getElementById('fontSelect').value;
+        loadFont(defaultFont);
+        animate();
+    }
+
+    function loadFont(fontFileName) {
+        const statusEl = document.getElementById('status');
+        const downloadBtn = document.getElementById('downloadBtn');
+        
+        statusEl.innerText = "Font yükleniyor...";
+        statusEl.className = "status loading";
+        downloadBtn.disabled = true;
+
+        const loader = new THREE.FontLoader();
+        loader.load(
+            fontFileName,
+            function (font) {
+                loadedFont = font;
+                statusEl.innerText = `✅ ${fontFileName.replace('.json', '')} yüklendi - Türkçe karakterler aktif`;
+                statusEl.className = "status";
+                downloadBtn.disabled = false;
+                updateKeychain();
+            },
+            undefined,
+            function (error) {
+                console.error("Font yüklenemedi:", fontFileName, error);
+                statusEl.innerText = `❌ ${fontFileName} yüklenemedi!`;
+                statusEl.className = "status error";
+            }
+        );
+    }
+
+    function changeFont() {
+        const selectedFont = document.getElementById('fontSelect').value;
+        loadFont(selectedFont);
+    }
+
+    function createRoundedRectShape(width, height, radius) {
+        const shape = new THREE.Shape();
+        const x = -width / 2;
+        const y = -height / 2;
+        radius = Math.min(radius, width / 2, height / 2);
+
+        shape.moveTo(x, y + radius);
+        shape.lineTo(x, y + height - radius);
+        shape.quadraticCurveTo(x, y + height, x + radius, y + height);
+        shape.lineTo(x + width - radius, y + height);
+        shape.quadraticCurveTo(x + width, y + height, x + width, y + height - radius);
+        shape.lineTo(x + width, y + radius);
+        shape.quadraticCurveTo(x + width, y, x + width - radius, y);
+        shape.lineTo(x + radius, y);
+        shape.quadraticCurveTo(x, y, x, y + radius);
+        
+        return shape;
+    }
+
+    function updateKeychain() {
+        if (!scene || !loadedFont) return;
+        if (keychainGroup) scene.remove(keychainGroup);
+
+        keychainGroup = new THREE.Group();
+        const material = new THREE.MeshStandardMaterial({ color: 0x00a8cc, roughness: 0.3 });
+        const textMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
+
+        const width = parseFloat(document.getElementById('widthInput').value) || 100;
+        const height = parseFloat(document.getElementById('heightInput').value) || 30;
+        const thickness = parseFloat(document.getElementById('thicknessInput').value) || 3.5;
+        const holeDia = parseFloat(document.getElementById('holeInput').value) || 4.5;
+        const radius = parseFloat(document.getElementById('radiusInput').value) || 4;
+        const textVal = document.getElementById('textInput').value || "DOĞAN";
+
+        const holeX = (width / 2) - 2 - (holeDia / 2);
+        const holeY = 0;
+
+        // ============================================
+        // TOPLAM KALINLIĞI İKİYE BÖL
+        // Plaka yüksekliği = thickness * (1 - KABARTMA_ORANI)
+        // Yazı yüksekliği  = thickness * KABARTMA_ORANI
+        // ============================================
+        const kabartmaYuksekligi = thickness * KABARTMA_ORANI;
+        const plakaYuksekligi = thickness - kabartmaYuksekligi;
+
+        // ============================================
+        // PLAKA (Turkuaz) - Plaka alt kısımda başlar
+        // ============================================
+        const rectShape = createRoundedRectShape(width, height, radius);
+        const holePath = new THREE.Path();
+        holePath.absarc(holeX, holeY, holeDia / 2, 0, Math.PI * 2, false);
+        rectShape.holes.push(holePath);
+
+        const extrudeSettings = { 
+            depth: plakaYuksekligi, 
+            bevelEnabled: true, 
+            bevelSegments: 2, 
+            steps: 1, 
+            bevelSize: 0.15, 
+            bevelThickness: 0.15 
+        };
+        const plateGeo = new THREE.ExtrudeGeometry(rectShape, extrudeSettings);
+        
+        // Plakayı ortala: alt kısmı 0'da, üstü plakaYuksekligi'nde
+        // Ama sonra tüm modelin merkezini 0'a almak için kaydırma yapacağız
+        const plateMesh = new THREE.Mesh(plateGeo, material);
+        // Plakayı z ekseninde konumlandır: 0'dan başlasın, yukarı doğru
+        plateMesh.position.set(0, 0, 0);
+        keychainGroup.add(plateMesh);
+
+        // ============================================
+        // YAZI (Beyaz) - Plakanın ÜSTÜNDE, kabartma olarak
+        // Yazı plakanın bittiği yerden başlar ve yukarı doğru uzanır
+        // ============================================
+        if (textVal.trim() !== "") {
+            let fontSize = height * 0.45;
+
+            const leftBoundary = -width / 2 + 2;
+            const holeLeftBoundary = holeX - (holeDia / 2) - 3;
+            const maxTextWidth = holeLeftBoundary - leftBoundary;
+
+            let textGeo;
+            try {
+                textGeo = new THREE.TextGeometry(textVal, {
+                    font: loadedFont,
+                    size: fontSize,
+                    height: kabartmaYuksekligi,
+                    curveSegments: 12
+                });
+            } catch(e) {
+                console.warn("Metin oluşturulamadı:", e);
+                const safeText = textVal
+                    .replace(/Ç/g, 'C').replace(/ç/g, 'c')
+                    .replace(/Ğ/g, 'G').replace(/ğ/g, 'g')
+                    .replace(/İ/g, 'I').replace(/ı/g, 'i')
+                    .replace(/Ö/g, 'O').replace(/ö/g, 'o')
+                    .replace(/Ş/g, 'S').replace(/ş/g, 's')
+                    .replace(/Ü/g, 'U').replace(/ü/g, 'u');
+                textGeo = new THREE.TextGeometry(safeText, {
+                    font: loadedFont,
+                    size: fontSize,
+                    height: kabartmaYuksekligi,
+                    curveSegments: 12
+                });
+            }
+            
+            textGeo.computeBoundingBox();
+            let textWidth = textGeo.boundingBox.max.x - textGeo.boundingBox.min.x;
+            let textHeightActual = textGeo.boundingBox.max.y - textGeo.boundingBox.min.y;
+
+            // Genişlik sığdır
+            if (textWidth > maxTextWidth && textWidth > 0) {
+                const scale = maxTextWidth / textWidth;
+                fontSize *= scale;
+                textGeo.dispose();
+                textGeo = new THREE.TextGeometry(textVal, {
+                    font: loadedFont,
+                    size: fontSize,
+                    height: kabartmaYuksekligi,
+                    curveSegments: 12
+                });
+                textGeo.computeBoundingBox();
+                textWidth = textGeo.boundingBox.max.x - textGeo.boundingBox.min.x;
+                textHeightActual = textGeo.boundingBox.max.y - textGeo.boundingBox.min.y;
+            }
+
+            // Yükseklik sığdır
+            const maxTextHeight = height * 0.75;
+            if (textHeightActual > maxTextHeight && textHeightActual > 0) {
+                const scale = maxTextHeight / textHeightActual;
+                fontSize *= scale;
+                textGeo.dispose();
+                textGeo = new THREE.TextGeometry(textVal, {
+                    font: loadedFont,
+                    size: fontSize,
+                    height: kabartmaYuksekligi,
+                    curveSegments: 12
+                });
+                textGeo.computeBoundingBox();
+                textWidth = textGeo.boundingBox.max.x - textGeo.boundingBox.min.x;
+            }
+
+            const textMesh = new THREE.Mesh(textGeo, textMaterial);
+            
+            const centerX = leftBoundary + (maxTextWidth - textWidth) / 2;
+            const posY = -fontSize / 2.5;
+            
+            // ÖNEMLİ: Yazının ALT kısmı plakanın ÜST kısmıyla aynı hizada olsun
+            // Yani yazı z = plakaYuksekligi'nden başlar ve yukarı doğru kabartma yapar
+            // Three.js TextGeometry'de "height" z ekseninde 0'dan başlar
+            textMesh.position.set(centerX, posY, plakaYuksekligi);
+            keychainGroup.add(textMesh);
+        }
+
+        // Tüm modeli merkeze al (görsel ortalama için)
+        const toplamYukseklik = thickness;
+        keychainGroup.position.set(0, 0, -toplamYukseklik / 2);
+
+        scene.add(keychainGroup);
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+    }
+
+    function downloadSTL() {
+        if (!keychainGroup) {
+            alert("Model henüz yüklenmedi!");
+            return;
+        }
+
+        const exporter = new THREE.STLExporter();
+        const result = exporter.parse(keychainGroup, { binary: true });
+
+        const blob = new Blob([result], { type: 'application/octet-stream' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        
+        const textVal = document.getElementById('textInput').value || "anahtarlik";
+        link.download = `${textVal.replace(/[^a-zA-Z0-9]/g, '_')}_anahtarlik.stl`;
+        link.click();
+    }
+
+    window.onload = init3D;
+</script>
+
+<script>new ResizeObserver(()=>{const c=document.getElementById('canvas-container');if(!renderer||!c.clientWidth)return;const a=c.clientWidth/c.clientHeight;
+camera.aspect=a;camera.zoom=Math.max(.7,Math.min(1.3,a));camera.updateProjectionMatrix();renderer.setSize(c.clientWidth,c.clientHeight)}).observe(document.getElementById('canvas-container'));</script>
+</body>
+</html>

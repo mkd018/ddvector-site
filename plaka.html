@@ -93,7 +93,7 @@ hr{border:0;border-top:1px solid #d9d6ce;margin:10px 0}
 <div id="status" class="status loading">Font yükleniyor...</div>
 
     <div id="canvas-container"></div>
-<div class="alt"><button class="uret" id="uretBtn" onclick="uretimIste()" disabled>🛒 Benim için üret</button><button class="indir" id="mfBtn" onclick="download3MF()" disabled>🎨 Renkli 3MF indir</button><button class="indir" id="downloadBtn" onclick="downloadSTL()" disabled>📥 STL İndir</button></div>
+<div class="alt"><button class="indir" id="mfBtn" onclick="download3MF()" disabled>🎨 Renkli 3MF indir</button><button class="indir" id="downloadBtn" onclick="downloadSTL()" disabled>📥 STL İndir</button></div>
 </div>
 <script>
     let scene, camera, renderer, controls, keychainGroup, loadedFont = null;
@@ -154,7 +154,6 @@ hr{border:0;border-top:1px solid #d9d6ce;margin:10px 0}
         durum.innerText = '✅ Hazır.'; durum.className = 'status';
         document.getElementById('downloadBtn').disabled = false;
         document.getElementById('mfBtn').disabled = false;
-        document.getElementById('uretBtn').disabled = false;
         fontDegis();
     }
 
@@ -732,22 +731,7 @@ hr{border:0;border-top:1px solid #d9d6ce;margin:10px 0}
     }
 
     // ddvector.com içinde açıldığında: modeli siteye gönderir (sepete eklemek için)
-    function uretimIste() {
-        if (!keychainGroup) { alert("Model henüz yüklenmedi!"); return; }
-        const sonuc = new THREE.STLExporter().parse(keychainGroup, { binary: true });
-        const bayt = new Uint8Array(sonuc.buffer, sonuc.byteOffset, sonuc.byteLength);
-        let ikili = '';
-        for (let i = 0; i < bayt.length; i += 0x8000) ikili += String.fromCharCode.apply(null, bayt.subarray(i, i + 0x8000));
-        const v = id => document.getElementById(id).value;
-        const arac = VEHICLE_SETTINGS[currentVehicle].isim;
-        const yazi = document.getElementById('fontSec').selectedOptions[0].text + ' ' + (v('agirlikSec') === '700' ? 'Kalın' : 'Normal');
-        const ozet = `${v('plakaText')} | ${v('isimText')} | ${yazi} | ${arac} | ${currentColor === 'mavi' ? 'Mavi' : 'Kırmızı'} | ${v('uzunlukInput')}x${v('yukseklikInput')}x${v('kalinlikInput')} mm, delik ${v('delikInput')} mm`;
-        window.parent.postMessage({
-            tip: 'ddv-model', arac: 'plaka', ozet: ozet,
-            ad: (v('plakaText') || 'plaka').replace(/[^a-zA-Z0-9]/g, '_') + '_' + arac + '.stl',
-            veri: btoa(ikili)
-        }, '*');
-    }
+    
 
     function sigdir(){const c=document.getElementById('canvas-container');if(!renderer||!c.clientWidth)return;
         const a=c.clientWidth/c.clientHeight,u=parseFloat(document.getElementById('uzunlukInput').value)||100;
@@ -756,7 +740,6 @@ hr{border:0;border-top:1px solid #d9d6ce;margin:10px 0}
     
     window.onload = () => {
         init3D();
-        if (window.parent !== window) document.getElementById('uretBtn').style.display = 'block';
     };
 </script>
 

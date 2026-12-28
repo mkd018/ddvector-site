@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>3D Parametrik Logo Anahtarlık Fabrikası</title>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/SVGLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    font-family: Inter, Arial, Helvetica, sans-serif;
+    background: radial-gradient(circle at 20% 10%, #252a32 0%, #111419 38%, #07090c 100%);
+    color: #f4f4f4;
+}
+.app { width: 100vw; height: 100vh; display: flex; flex-direction: column; }
+.header {
+    height: 68px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 22px; background: rgba(9, 11, 15, .94);
+    border-bottom: 1px solid rgba(255,255,255,.08); backdrop-filter: blur(12px); z-index: 10;
+}
+.logo-title { display: flex; align-items: center; gap: 12px; }
+.logo-icon {
+    width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #ffffff, #888888); color: #111; font-size: 16px; font-weight: 900;
+}
+.header h1 { margin: 0; font-size: 17px; }
+.header small { display: block; margin-top: 4px; color: #777; font-size: 11px; }
+.version { color: #666; font-size: 11px; }
+.main { flex: 1; min-height: 0; display: flex; }
+.viewer { position: relative; flex: 1; min-width: 0; background: #080a0e; }
+#canvas-container { width: 100%; height: 100%; }
+.status {
+    position: absolute; left: 18px; bottom: 18px; padding: 9px 13px; border-radius: 8px;
+    background: rgba(0,0,0,.62); border: 1px solid rgba(255,255,255,.08); color: #aaa; font-size: 11px; pointer-events: none;
+    max-width: 60%;
+}
+.panel {
+    width: 340px; flex-shrink: 0; padding: 18px; overflow-y: auto;
+    background: rgba(15,17,22,.97); border-left: 1px solid rgba(255,255,255,.08);
+}
+.section { margin-bottom: 20px; }
+.section-title { margin-bottom: 10px; color: #777; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+label { display: block; margin-bottom: 6px; color: #aaa; font-size: 11px; }
+select, input[type="number"], input[type="file"] {
+    width: 100%; padding: 10px; outline: none; border: 1px solid #30343c; border-radius: 8px;
+    background: #0b0d11; color: #eee; font-size: 12px;
+}
+select:focus, input[type="number"]:focus { border-color: #777; }
+.field { margin-bottom: 10px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.brand-preview {
+    display: flex; align-items: center; gap: 10px; margin-top: 9px; padding: 10px;
+    border: 1px solid #252930; border-radius: 8px; background: #0b0d11;
+}
+.color-box { width: 22px; height: 22px; flex-shrink: 0; border-radius: 5px; border: 1px solid rgba(255,255,255,.25); }
+.brand-name { font-size: 12px; font-weight: 700; }
+.btn { width: 100%; padding: 13px; border: 0; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer; transition: .2s ease; }
+.btn-primary { background: linear-gradient(135deg, #ffffff, #bcbcbc); color: #111; }
+.btn-primary:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.btn-secondary { margin-top: 8px; background: #20242b; color: #ddd; border: 1px solid #383d46; }
+.info { margin-top: 8px; color: #6f747d; font-size: 10px; line-height: 1.55; }
+.dimensions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 14px; }
+.dimension { padding: 9px; border: 1px solid #20242b; border-radius: 7px; background: #0b0d11; }
+.dimension span { display: block; margin-bottom: 3px; color: #555; font-size: 8px; }
+.dimension strong { font-size: 11px; }
+.svg-status { margin-top: 8px; padding: 8px; border-radius: 7px; background: #101319; border: 1px solid #252a31; color: #777; font-size: 10px; line-height: 1.4; }
+.svg-status.active { color: #ddd; border-color: #414750; }
+.svg-status.warn { color: #ffb454; border-color: #6b4a1f; }
+@media(max-width: 800px) {
+    body { overflow: auto; }
+    .main { flex-direction: column; }
+    .viewer { height: 55vh; min-height: 400px; }
+    .panel { width: 100%; border-left: 0; border-top: 1px solid rgba(255,255,255,.08); }
+}
+</style>
+<style>*{box-sizing:border-box}body{margin:0;padding:0;min-height:0;height:auto;overflow:hidden;background:transparent;color:#16171a;font:14px/1.4 "Segoe UI",system-ui,sans-serif;display:block}
+.header{display:none}.app{width:auto;height:auto;min-height:0;display:block;background:none;margin:0;padding:0;max-width:none}
+.main{display:grid;grid-template-columns:340px 1fr;gap:18px;height:620px;min-height:0;background:#f8f7f3;border:1px solid #d9d6ce;border-radius:18px;padding:16px}
+.panel{grid-column:1;grid-row:1;width:auto;height:auto;min-height:0;overflow:auto;background:none;border:0;padding:0 6px 0 0;color:#16171a}
+.viewer{grid-column:2;grid-row:1;position:relative;min-width:0;min-height:0;height:auto;background:#e9ecef;border-radius:12px;overflow:hidden}
+#canvas-container{width:100%;height:100%}#canvas-container canvas{display:block}
+.section{background:none;border:0;border-bottom:1px solid #d9d6ce;padding:0 0 10px;margin:0 0 10px}
+.section-title,label,.brand-name,.dimension span,.dimension strong,.info,.svg-status{color:#16171a}
+select,input[type=number]{width:100%;padding:8px 10px;border:1.5px solid #d9d6ce;border-radius:10px;background:#fff;color:#16171a;font:inherit}
+.btn{width:100%;padding:12px;border-radius:99px;border:1.5px solid #16171a;font-weight:700;cursor:pointer;margin-bottom:8px}
+.btn-primary{background:#ff5a1f;border-color:#ff5a1f;color:#fff}.btn-secondary{background:transparent;color:#16171a}
+.dimension,.info{background:none;border:0}
+@media(max-width:760px){.main{display:flex;flex-direction:column;height:auto;padding:12px}.viewer{order:-1;height:260px;flex:none}.panel{overflow:visible;padding:0}select,input[type=number]{font-size:16px}}
+</style>
+<script src="ucmf.js"></script>
+</head>
+
+<body>
+<div class="app">
+    <header class="header">
+        <div class="logo-title">
+            <div class="logo-icon">3D</div>
+            <div>
+                <h1>Parametrik Logo Anahtarlık Fabrikası</h1>
+                <small>SVG → 3D → STL</small>
+            </div>
+        </div>
+        <div class="version">Three.js r128</div>
+    </header>
+
+    <main class="main">
+        <section class="viewer">
+            <div id="canvas-container"></div>
+            <div id="status" class="status">Model hazırlanıyor...</div>
+        </section>
+
+        <aside class="panel">
+            <div class="section">
+                <div class="section-title">Marka</div>
+                <label>Logo seç</label>
+                <select id="brandSelect">
+                    <option value="tesla">Tesla</option>
+                    <option value="bmw">BMW</option>
+                    <option value="ford">Ford</option>
+                    <option value="audi">Audi</option>
+                    <option value="mercedes">Mercedes</option>
+                    <option value="opel">Opel</option>
+                    <option value="renault">Renault</option>
+                    <option value="fiat">Fiat</option>
+                    <option value="honda">Honda</option>
+                    <option value="hyundai">Hyundai</option>
+                    <option value="volkswagen">VW</option>
+                    <option value="citroen">Citroen</option>
+                    <option value="suzuki">Suzuki</option>
+                    <option value="peugeot">Peugeot</option>
+                    <option value="toyota">Toyota</option>
+                    <option value="skoda">Skoda</option>
+                    <option value="nissan">Nissan</option>
+                    <option value="mitsubishi">Mitsubishi</option>
+                    <option value="mini">Mini</option>
+                    <option value="volvo">Volvo</option>
+                </select>
+                <div class="brand-preview">
+                    <div id="colorPreview" class="color-box"></div>
+                    <div id="brandName" class="brand-name">Tesla</div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Parametreler</div>
+                <div class="grid">
+                    <div class="field">
+                        <label>Genişlik (mm)</label>
+                        <input id="width" type="number" value="70" min="25" max="200" step="1">
+                    </div>
+                    <div class="field">
+                        <label>Yükseklik (mm)</label>
+                        <input id="height" type="number" value="45" min="20" max="150" step="1">
+                    </div>
+                    <div class="field">
+                        <label>Plaka Kalınlığı Z (mm)</label>
+                        <input id="thickness" type="number" value="3" min="1" max="15" step="0.1">
+                    </div>
+                    <div class="field">
+                        <label>Delik Çapı (mm)</label>
+                        <input id="hole" type="number" value="5" min="2" max="15" step="0.5">
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Özel SVG</div>
+                <input id="svgFile" type="file" accept=".svg,image/svg+xml">
+                <div id="svgStatus" class="svg-status">Özel SVG seçilmedi. Standart marka plakası kullanılıyor.</div>
+                <div class="info">
+                    Yüklenen özel SVG doğrudan işlenir, bozuk yollar filtrelenir ve plaka üzerine milimetrik ortalanır.
+                </div>
+            </div>
+
+            <div class="section">
+                <button class="btn btn-primary" onclick="indir3MF(productGroup, document.getElementById('brandSelect').value)">🎨 Renkli 3MF indir</button>
+                <button id="downloadBtn" class="btn btn-secondary">STL İndir</button>
+                <button id="resetBtn" class="btn btn-secondary">Varsayılan Ayarlara Dön</button>
+            </div>
+
+            <div class="dimensions">
+                <div class="dimension">
+                    <span>MODEL</span>
+                    <strong id="dimensionText">70 × 45 mm</strong>
+                </div>
+                <div class="dimension">
+                    <span>KALINLIK</span>
+                    <strong id="thicknessText">3 mm</strong>
+                </div>
+            </div>
+
+            <div class="info">
+                🖱 Sol tuş: Döndür<br>
+                🖱 Sağ tuş: Pan<br>
+                🖱 Tekerlek: Zoom
+            </div>
+        </aside>
+    </main>
+</div>
+
+<script>
+let scene, camera, renderer, controls;
+let productGroup = null;
+let plateMesh = null, ringMesh = null, logoGroup = null;
+let customSVGActive = false;
+let currentCustomSVGText = null;
+
+const container = document.getElementById("canvas-container");
+const statusEl = document.getElementById("status");
+const brandSelect = document.getElementById("brandSelect");
+const widthInput = document.getElementById("width");
+const heightInput = document.getElementById("height");
+const thicknessInput = document.getElementById("thickness");
+const holeInput = document.getElementById("hole");
+const svgFile = document.getElementById("svgFile");
+const svgStatus = document.getElementById("svgStatus");
+const brandNameEl = document.getElementById("brandName");
+const colorPreview = document.getElementById("colorPreview");
+const dimensionText = document.getElementById("dimensionText");
+const thicknessText = document.getElementById("thicknessText");
+
+const BRANDS = {
+    tesla: { name: "Tesla", slug: "tesla", base: "#f4f4f4", logo: "#c8102e", plate: "rounded" },
+    bmw: { name: "BMW", slug: "bmw", base: "#111111", logo: "#ffffff", plate: "circle" },
+    ford: { name: "Ford", slug: "ford", base: "#1464a5", logo: "#ffffff", plate: "oval" },
+    audi: { name: "Audi", slug: "audi", base: "#111111", logo: "#ffffff", plate: "rounded" },
+    mercedes: { name: "Mercedes", slug: "mercedes", base: "#111111", logo: "#ffffff", plate: "circle" },
+    opel: { name: "Opel", slug: "opel", base: "#111111", logo: "#ffffff", plate: "circle" },
+    renault: { name: "Renault", slug: "renault", base: "#111111", logo: "#ffffff", plate: "diamond" },
+    fiat: { name: "Fiat", slug: "fiat", base: "#c8102e", logo: "#ffffff", plate: "circle" },
+    honda: { name: "Honda", slug: "honda", base: "#d71920", logo: "#ffffff", plate: "rounded" },
+    hyundai: { name: "Hyundai", slug: "hyundai", base: "#1464a5", logo: "#ffffff", plate: "oval" },
+    volkswagen: { name: "Volkswagen", slug: "volkswagen", base: "#111111", logo: "#ffffff", plate: "circle" },
+    citroen: { name: "Citroen", slug: "citroen", base: "#111111", logo: "#ffffff", plate: "rounded" },
+    suzuki: { name: "Suzuki", slug: "suzuki", base: "#d71920", logo: "#ffffff", plate: "rounded" },
+    peugeot: { name: "Peugeot", slug: "peugeot", base: "#111111", logo: "#ffffff", plate: "shield" },
+    toyota: { name: "Toyota", slug: "toyota", base: "#111111", logo: "#ffffff", plate: "circle" },
+    skoda: { name: "Skoda", slug: "skoda", base: "#111111", logo: "#ffffff", plate: "circle" },
+    nissan: { name: "Nissan", slug: "nissan", base: "#111111", logo: "#ffffff", plate: "circle" },
+    mitsubishi: { name: "Mitsubishi", slug: "mitsubishi", base: "#d71920", logo: "#ffffff", plate: "diamond" },
+    mini: { name: "Mini", slug: "mini", base: "#111111", logo: "#ffffff", plate: "rounded" },
+    volvo: { name: "Volvo", slug: "volvo", base: "#111111", logo: "#ffffff", plate: "circle" }
+};
+
+function init() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x080a0e);
+
+    camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+    camera.position.set(0, -10, 90);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    container.appendChild(renderer.domElement);
+
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.enablePan = true;
+    controls.minDistance = 15;
+    controls.maxDistance = 300;
+
+    scene.add(new THREE.AmbientLight(0xffffff, 1.7));
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+    keyLight.position.set(50, 60, 100);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0x9dbaff, 0.9);
+    fillLight.position.set(-70, -30, 60);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xffffff, 1);
+    rimLight.position.set(0, -80, -40);
+    scene.add(rimLight);
+
+    createGrid();
+    createModel();
+    animate();
+}
+
+function createGrid() {
+    const grid = new THREE.GridHelper(300, 30, 0x333840, 0x181b20);
+    grid.rotation.x = Math.PI / 2;
+    grid.position.z = -7;
+    scene.add(grid);
+}
+
+function roundedRectShape(width, height, radius) {
+    const shape = new THREE.Shape();
+    const x = -width / 2;
+    const y = -height / 2;
+    radius = Math.min(radius, width / 2, height / 2);
+
+    shape.moveTo(x + radius, y);
+    shape.lineTo(x + width - radius, y);
+    shape.quadraticCurveTo(x + width, y, x + width, y + radius);
+    shape.lineTo(x + width, y + height - radius);
+    shape.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+    shape.lineTo(x + radius, y + height);
+    shape.quadraticCurveTo(x, y + height, x, y + height - radius);
+    shape.lineTo(x, y + radius);
+    shape.quadraticCurveTo(x, y, x + radius, y);
+    shape.closePath();
+    return shape;
+}
+
+function createPlateShape(type, width, height) {
+    if (type === "circle") {
+        const radius = Math.min(width, height) / 2;
+        const shape = new THREE.Shape();
+        shape.absarc(0, 0, radius, 0, Math.PI * 2, false);
+        return shape;
+    }
+    if (type === "oval") {
+        const shape = new THREE.Shape();
+        const rx = width / 2, ry = height / 2;
+        for (let i = 0; i <= 96; i++) {
+            const a = (i / 96) * Math.PI * 2;
+            const x = Math.cos(a) * rx;
+            const y = Math.sin(a) * ry;
+            if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+        }
+        return shape;
+    }
+    if (type === "diamond") {
+        const shape = new THREE.Shape();
+        shape.moveTo(0, height / 2);
+        shape.lineTo(width / 2, 0);
+        shape.lineTo(0, -height / 2);
+        shape.lineTo(-width / 2, 0);
+        shape.closePath();
+        return shape;
+    }
+    if (type === "shield") {
+        const shape = new THREE.Shape();
+        shape.moveTo(-width / 2, height / 2);
+        shape.lineTo(width / 2, height / 2);
+        shape.lineTo(width / 2, 0);
+        shape.quadraticCurveTo(width / 2, -height * .30, 0, -height / 2);
+        shape.quadraticCurveTo(-width / 2, -height * .30, -width / 2, 0);
+        shape.closePath();
+        return shape;
+    }
+    return roundedRectShape(width, height, Math.min(width, height) * .16);
+}
+
+// Asenkron işlemin sonunda sahneyi güvenle ortalar
+function finalizeModel(thickness) {
+    centerProductXY();
+    controls.target.set(0, 0, thickness / 2);
+    controls.update();
+    statusEl.textContent = "Hazır — modeli döndürerek inceleyebilirsin.";
+}
+
+function createModel() {
+    if (productGroup) {
+        disposeGroup(productGroup);
+        scene.remove(productGroup);
+    }
+
+    productGroup = new THREE.Group();
+    scene.add(productGroup);
+
+    const width = Math.max(25, Number(widthInput.value));
+    const height = Math.max(20, Number(heightInput.value));
+    const thickness = Math.max(1, Number(thicknessInput.value));
+    const holeDiameter = Math.max(2, Number(holeInput.value));
+    const brand = BRANDS[brandSelect.value];
+
+    updateInterface(brand, width, height, thickness);
+    statusEl.textContent = "Model oluşturuluyor...";
+
+    let plateType = customSVGActive ? "rounded" : brand.plate;
+    const plateShape = createPlateShape(plateType, width, height);
+
+    const plateGeometry = new THREE.ExtrudeGeometry(plateShape, {
+        depth: thickness,
+        bevelEnabled: true,
+        bevelSegments: 3,
+        bevelSize: .5,
+        bevelThickness: .35,
+        curveSegments: 32
+    });
+
+    plateGeometry.computeBoundingBox();
+    const plateCenter = new THREE.Vector3();
+    plateGeometry.boundingBox.getCenter(plateCenter);
+    plateGeometry.translate(-plateCenter.x, -plateCenter.y, 0);
+
+    const plateMaterial = new THREE.MeshStandardMaterial({
+        color: brand.base,
+        metalness: .35,
+        roughness: .28,
+        side: THREE.DoubleSide
+    });
+
+    plateMesh = new THREE.Mesh(plateGeometry, plateMaterial);
+    productGroup.add(plateMesh);
+
+    plateMesh.geometry.computeBoundingBox();
+    const maxY = plateMesh.geometry.boundingBox.max.y;
+
+    const bossRadius = Math.max(holeDiameter / 2 + 2.5, 4);
+    const holeRadius = holeDiameter / 2;
+    const bossY = maxY + bossRadius - 1.5;
+
+    const ringShape = new THREE.Shape();
+    ringShape.absarc(0, 0, bossRadius, 0, Math.PI * 2, false);
+    const ringHole = new THREE.Path();
+    ringHole.absarc(0, 0, holeRadius, 0, Math.PI * 2, true);
+    ringShape.holes.push(ringHole);
+
+    const ringGeometry = new THREE.ExtrudeGeometry(ringShape, {
+        depth: thickness,
+        bevelEnabled: true,
+        bevelSegments: 3,
+        bevelSize: .35,
+        bevelThickness: .25,
+        curveSegments: 32
+    });
+
+    const ringMaterial = new THREE.MeshStandardMaterial({
+        color: brand.base,
+        metalness: .35,
+        roughness: .28,
+        side: THREE.DoubleSide
+    });
+
+    ringMesh = new THREE.Mesh(ringGeometry, ringMaterial);
+    ringMesh.position.set(0, bossY, 0);
+    productGroup.add(ringMesh);
+
+    const logoZPosition = thickness; 
+    const logoColor = customSVGActive ? "#111111" : brand.logo; 
+
+    // Logo yüklemesi senkron veya asenkron olarak tamamlandığında finalizeModel() çağrılacak.
+    if (customSVGActive && currentCustomSVGText) {
+        processSVGData(currentCustomSVGText, logoColor, width, height, logoZPosition);
+        finalizeModel(thickness);
+    } else {
+        loadBrandLogo(brand, logoColor, width, height, logoZPosition, thickness);
+    }
+}
+
+function loadBrandLogo(brand, logoColor, width, height, zPosition, thickness) {
+    if (logoGroup) {
+        disposeGroup(logoGroup);
+        productGroup.remove(logoGroup);
+    }
+    logoGroup = new THREE.Group();
+    productGroup.add(logoGroup);
+
+    const url = "https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/" + brand.slug + ".svg";
+    const loader = new THREE.SVGLoader();
+
+    loader.load(url, function(data) {
+        buildLogoFromData(data, logoColor, width, height, zPosition);
+        finalizeModel(thickness); // Asenkron yükleme başarıyla bitince sahneyi ortala
+    }, undefined, function(error) {
+        statusEl.textContent = "Logo yüklenemedi, sadece plaka gösteriliyor.";
+        finalizeModel(thickness); // Hata durumunda bile sahneyi ortala
+    });
+}
+
+function processSVGData(svgText, logoColor, width, height, zPosition) {
+    if (logoGroup) {
+        disposeGroup(logoGroup);
+        productGroup.remove(logoGroup);
+    }
+    logoGroup = new THREE.Group();
+    productGroup.add(logoGroup);
+
+    const loader = new THREE.SVGLoader();
+    let data;
+    try {
+        data = loader.parse(svgText);
+    } catch (error) {
+        statusEl.textContent = "SVG okunamadı.";
+        return;
+    }
+
+    buildLogoFromData(data, logoColor, width, height, zPosition);
+}
+
+function buildLogoFromData(data, logoColor, width, height, zPosition) {
+    let shapeCount = 0;
+    for (let i = 0; i < data.paths.length; i++) {
+        const path = data.paths[i];
+        let shapes;
+        try {
+            shapes = THREE.SVGLoader.createShapes(path);
+        } catch (error) {
+            continue;
+        }
+
+        for (let j = 0; j < shapes.length; j++) {
+            try {
+                const geometry = new THREE.ExtrudeGeometry(shapes[j], {
+                    depth: 1.2, 
+                    steps: 1,
+                    bevelEnabled: false,
+                    curveSegments: 16
+                });
+                
+                geometry.computeBoundingBox();
+                const bbox = geometry.boundingBox;
+                if (!bbox || !isFinite(bbox.min.x) || !isFinite(bbox.max.x)) {
+                    geometry.dispose();
+                    continue; 
+                }
+
+                const material = new THREE.MeshStandardMaterial({
+                    color: logoColor,
+                    metalness: .15,
+                    roughness: .30,
+                    side: THREE.DoubleSide
+                });
+                logoGroup.add(new THREE.Mesh(geometry, material));
+                shapeCount++;
+            } catch(e) {
+            }
+        }
+    }
+
+    if (shapeCount === 0) {
+        statusEl.textContent = "Uyarı: SVG içinde dolgulu ve geçerli şekil bulunamadı.";
+        return;
+    }
+
+    fitLogoToPlate(width, height, zPosition);
+
+    if (customSVGActive) {
+        svgStatus.classList.remove("warn");
+        svgStatus.classList.add("active");
+        svgStatus.textContent = "Özel SVG aktif — " + shapeCount + " parça başarıyla yerleştirildi.";
+    }
+}
+
+function fitLogoToPlate(width, height, zPosition) {
+    if (!logoGroup || logoGroup.children.length === 0) return;
+
+    // Ebeveyn grubun (productGroup) potansiyel konum kaymalarından etkilenmemesi için
+    // hesaplama anında geçici olarak orijine sabitliyoruz.
+    const parentPosX = productGroup.position.x;
+    const parentPosY = productGroup.position.y;
+    const parentPosZ = productGroup.position.z;
+    productGroup.position.set(0, 0, 0);
+    productGroup.updateMatrixWorld(true);
+
+    logoGroup.scale.set(1, 1, 1);
+    logoGroup.rotation.set(0, 0, 0);
+    logoGroup.position.set(0, 0, 0);
+    logoGroup.updateMatrixWorld(true);
+
+    const box = new THREE.Box3().setFromObject(logoGroup);
+    if (box.isEmpty()) {
+        productGroup.position.set(parentPosX, parentPosY, parentPosZ);
+        return;
+    }
+
+    const size = new THREE.Vector3();
+    box.getSize(size);
+
+    if (!isFinite(size.x) || size.x <= 0 || !isFinite(size.y) || size.y <= 0) {
+        productGroup.position.set(parentPosX, parentPosY, parentPosZ);
+        return;
+    }
+
+    const maxWidth = Math.max(5, width - 12);
+    const maxHeight = Math.max(5, height - 12);
+    const scaleX = maxWidth / size.x;
+    const scaleY = maxHeight / size.y;
+    let scale = Math.min(scaleX, scaleY);
+    
+    if (!isFinite(scale) || scale <= 0) scale = 1;
+
+    logoGroup.scale.set(scale, -scale, 1);
+    logoGroup.updateMatrixWorld(true);
+
+    const scaledBox = new THREE.Box3().setFromObject(logoGroup);
+    const center = new THREE.Vector3();
+    scaledBox.getCenter(center);
+
+    logoGroup.position.x = -center.x;
+    logoGroup.position.y = -center.y;
+    logoGroup.position.z = zPosition - scaledBox.min.z;
+    
+    logoGroup.updateMatrixWorld(true);
+
+    // Ebeveyn grubun orijinal konumunu geri yüklüyoruz.
+    productGroup.position.set(parentPosX, parentPosY, parentPosZ);
+    productGroup.updateMatrixWorld(true);
+}
+
+svgFile.addEventListener("change", function(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".svg")) {
+        alert("Lütfen geçerli bir SVG dosyası seçin.");
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        currentCustomSVGText = e.target.result;
+        customSVGActive = true;
+        svgStatus.classList.remove("warn");
+        svgStatus.classList.add("active");
+        svgStatus.textContent = "Özel SVG işleniyor...";
+        createModel();
+    };
+    reader.readAsText(file);
+});
+
+function updateInterface(brand, width, height, thickness) {
+    brandNameEl.textContent = brand.name;
+    colorPreview.style.background = brand.base;
+    dimensionText.textContent = width + " × " + height + " mm";
+    thicknessText.textContent = thickness + " mm";
+}
+
+function centerProductXY() {
+    if (!productGroup) return;
+    productGroup.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(productGroup);
+    const center = new THREE.Vector3();
+    box.getCenter(center);
+    
+    productGroup.position.x = -center.x;
+    productGroup.position.y = -center.y;
+    productGroup.position.z = 0; 
+}
+
+brandSelect.addEventListener("change", function() {
+    customSVGActive = false;
+    currentCustomSVGText = null;
+    svgFile.value = "";
+    svgStatus.classList.remove("active", "warn");
+    svgStatus.textContent = "Özel SVG seçilmedi. Standart marka plakası kullanılıyor.";
+    createModel();
+});
+
+[widthInput, heightInput, thicknessInput, holeInput].forEach(function(input) {
+    input.addEventListener("input", function() { createModel(); });
+});
+
+document.getElementById("resetBtn").addEventListener("click", function() {
+    brandSelect.value = "tesla";
+    widthInput.value = 70;
+    heightInput.value = 45;
+    thicknessInput.value = 3;
+    holeInput.value = 5;
+    svgFile.value = "";
+    customSVGActive = false;
+    currentCustomSVGText = null;
+    svgStatus.classList.remove("active", "warn");
+    svgStatus.textContent = "Özel SVG seçilmedi. Standart marka plakası kullanılıyor.";
+    createModel();
+});
+
+document.getElementById("downloadBtn").addEventListener("click", function() {
+    if (!productGroup) {
+        alert("Önce model oluşturun.");
+        return;
+    }
+    statusEl.textContent = "STL hazırlanıyor...";
+    const exporter = new THREE.STLExporter();
+    productGroup.updateMatrixWorld(true);
+    const result = exporter.parse(productGroup, { binary: true });
+    const blob = new Blob([result], { type: "application/octet-stream" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const brand = BRANDS[brandSelect.value];
+    const width = widthInput.value;
+    const height = heightInput.value;
+    const thickness = thicknessInput.value;
+    const customName = customSVGActive ? "ozel-svg" : brand.slug;
+
+    a.href = url;
+    a.download = "anahtarlik_" + customName + "_" + width + "x" + height + "x" + thickness + "mm.stl";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+    statusEl.textContent = "STL başarıyla oluşturuldu.";
+});
+
+function disposeGroup(group) {
+    if (!group) return;
+    group.traverse(function(object) {
+        if (object.geometry) object.geometry.dispose();
+        if (object.material) {
+            if (Array.isArray(object.material)) {
+                object.material.forEach(function(material) { material.dispose(); });
+            } else {
+                object.material.dispose();
+            }
+        }
+    });
+}
+
+window.addEventListener("resize", function() {
+    if (!renderer) return;
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height);
+});
+
+function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+}
+
+init();
+</script>
+<script>new ResizeObserver(()=>window.dispatchEvent(new Event('resize'))).observe(document.getElementById('canvas-container'));</script>
+</body>
+</html>
