@@ -4,14 +4,14 @@
 <script src="ucmf.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:#16171a}
-.k{display:grid;grid-template-columns:350px 1fr;gap:18px;background:#f8f7f3;border:1px solid #d9d6ce;border-radius:18px;padding:16px}
+.k{display:grid;grid-template-columns:350px 1fr;gap:18px;align-items:start;background:#f8f7f3;border:1px solid #d9d6ce;border-radius:18px;padding:16px}
 #v{height:540px;background:#e9ecef;border-radius:12px;overflow:hidden;min-width:0;position:relative}#v canvas{position:absolute}
 input,select,button{font:inherit;padding:9px;border:1.5px solid #d9d6ce;border-radius:10px;background:#fff;color:inherit}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 button{cursor:pointer;font-weight:700;width:100%;margin-top:8px}button:disabled{opacity:.45}.on{background:#ff5a1f;border-color:#ff5a1f;color:#fff}
 .y{display:grid;grid-template-columns:22px 1.6fr .8fr 34px;align-items:center;gap:5px;margin-top:6px}.y *{min-width:0;padding:7px 4px;margin:0}
-#bilgi{margin-top:10px;font-size:13px;white-space:pre-line}small{color:#6d7077}
-@media(max-width:760px){.k{display:flex;flex-direction:column}#v{order:-1;height:280px}}
+#bilgi{margin-top:10px;font-size:13px;white-space:pre-line;background:#fff;border:1px solid #e2dfd7;border-radius:10px;padding:10px}small{color:#6d7077}
+@media(max-width:760px){.k{display:flex;flex-direction:column}#v{order:-1;height:280px;width:100%}}
 </style></head><body><div class="k"><div>
 <b>1. STL yükle</b> <small>(mm, Z yukarı)</small><input type="file" id="f" accept=".stl" style="width:100%">
 <div class="row">
@@ -25,8 +25,11 @@ button{cursor:pointer;font-weight:700;width:100%;margin-top:8px}button:disabled{
 <div id="yukler"></div>
 <p style="margin:12px 0 0"><b>3. Yönü seç</b></p>
 <button class="h" data-m="saglam" disabled>💪 En sağlam</button><button class="h" data-m="hizli" disabled>⚡ En hızlı</button><button class="h" data-m="destek" disabled>🌿 En az destek</button>
-<button id="dg" disabled>👁 Destekleri göster</button><button id="stl" disabled>📥 STL İndir</button><button id="mf" disabled>🎨 3MF İndir</button>
-<div id="bilgi"></div></div><div id="v"></div></div>
+<button id="dg" disabled>👁 Destekleri göster</button>
+<select id="dmod" disabled style="width:100%;margin-top:6px"><option value="tabla">Destek modu: Tablaya inen (boşluklu)</option><option value="tumu">Destek modu: Tüm çıkıntılar</option></select>
+<div id="bilgi">Model yükleyin.</div>
+<button id="stl" disabled>📥 STL İndir</button><button id="mf" disabled>🎨 3MF İndir</button>
+</div><div id="v"></div></div>
 <script>
 const $=s=>document.querySelector(s),V=()=>new THREE.Vector3(),Z=new THREE.Vector3(0,0,1);
 const kap=$('#v'),sahne=new THREE.Scene(),kam=new THREE.PerspectiveCamera(40,1,.1,50000),cizici=new THREE.WebGLRenderer({antialias:true,alpha:true});
@@ -112,33 +115,49 @@ cizici.domElement.addEventListener('pointerup',e=>{
 function destekCiz(){
   sutun.clear();if(!mesh)return;
   const g=mesh.geometry,p=g.attributes.position,renk=new Float32Array(p.count*3),a=V(),b=V(),c=V(),cosE=esikCos();
-  const tris=[],grid=new Map(),cell=2.0;
-  for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);
-    const n=V().subVectors(b,a).cross(V().subVectors(c,a)).normalize(),m=V().add(a).add(b).add(c).divideScalar(3);
-    tris.push({i,n,m});const key=`${Math.floor(m.x/cell)},${Math.floor(m.y/cell)}`;
-    if(!grid.has(key))grid.set(key,[]);grid.get(key).push(m.z)}
+  const tumu=$('#dmod').value==='tumu';
+  const tris=[],grid=new Map(),cell=Math.max(2.0,(g.boundingSphere?.radius||50)*0.03);
+  for(let i=0;i<p.count;i+=3){
+    a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);
+    const n=V().subVectors(b,a).cross(V().subVectors(c,a));
+    if(n.lengthSq()<1e-12)continue;n.normalize();
+    const m=V().add(a).add(b).add(c).divideScalar(3);
+    tris.push({i,n,m});
+    const key=`${Math.floor(m.x/cell)},${Math.floor(m.y/cell)}`;
+    if(!grid.has(key))grid.set(key,[]);grid.get(key).push(m.z);
+  }
   let dSay=0;const cizgi=[];
   for(const t of tris){
     let d=false;
     if(destekAcik&&t.n.z<cosE&&t.m.z>.3){
-      const gx=Math.floor(t.m.x/cell),gy=Math.floor(t.m.y/cell);let oc=false;
-      for(let dx=-1;dx<=1&&!oc;dx++)for(let dy=-1;dy<=1&&!oc;dy++){
-        const zs=grid.get(`${gx+dx},${gy+dy}`);if(!zs)continue;
-        for(const z of zs)if(z<t.m.z-.6){oc=true;break}}
-      d=!oc;
+      if(tumu){d=true;}
+      else{
+        const gx=Math.floor(t.m.x/cell),gy=Math.floor(t.m.y/cell);
+        let altZ=0;
+        for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+          const zs=grid.get(`${gx+dx},${gy+dy}`);if(!zs)continue;
+          for(const z of zs)if(z<t.m.z-1.2&&z>altZ)altZ=z;
+        }
+        d=(t.m.z-altZ)>1.2;
+      }
     }
-    for(let j=0;j<3;j++)renk.set(d?[.85,.1,.1]:[1,.48,.27],(t.i+j)*3);
+    for(let j=0;j<3;j++)renk.set(d?[.9,.12,.12]:[1,.48,.27],(t.i+j)*3);
     if(d){cizgi.push([t.m.x,t.m.y,t.m.z]);dSay++}
   }
-  g.setAttribute('color',new THREE.BufferAttribute(renk,3));mesh.material.vertexColors=true;mesh.material.color.set(0xffffff);mesh.material.needsUpdate=true;
-  mesh.material.transparent=destekAcik;mesh.material.opacity=destekAcik?.75:1;
-  $('#bilgi').textContent=sonOzet+(destekAcik?`\nDestekli üçgen: ${dSay} (kırmızı yüzey + yeşil çizgi)`:'');
-  if(!cizgi.length)return;const adim=Math.ceil(cizgi.length/1500),pts=[];
+  if(!g.getAttribute('color'))g.setAttribute('color',new THREE.BufferAttribute(renk,3));
+  else g.attributes.color.array.set(renk);
+  g.attributes.color.needsUpdate=true;
+  mesh.material.vertexColors=true;mesh.material.color.set(0xffffff);mesh.material.needsUpdate=true;
+  mesh.material.transparent=destekAcik;mesh.material.opacity=destekAcik?.78:1;
+  $('#bilgi').textContent=sonOzet+(destekAcik?`\nDestekli üçgen: ${dSay} (${tumu?'tüm çıkıntılar':'tablaya inen'})`:'');
+  if(!cizgi.length)return;
+  const adim=Math.max(1,Math.ceil(cizgi.length/1500)),pts=[];
   for(let i=0;i<cizgi.length;i+=adim){const[x,y,z]=cizgi[i];pts.push(x,y,0,x,y,z)}
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
-  sutun.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x2e7d32})));
+  sutun.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x1b8a3e})));
 }
 $('#dg').onclick=()=>{destekAcik=!destekAcik;$('#dg').classList.toggle('on',destekAcik);destekCiz()};
+$('#dmod').onchange=()=>{if(mesh)destekCiz()};
 $('#aci').onchange=()=>{if(ham)bul(sonMod||'destek')};
 $('#malzeme').onchange=()=>{if(ham&&sonMod==='saglam')bul('saglam')};
 function bul(mod){
@@ -163,7 +182,7 @@ function goster(o,mod,yl,top3=[]){
   if(o.taban<50)s+='\n⚠️ Taban alanı küçük, brim kullan.';
   sonOzet=s+'\n\nBu tahmindir, mukavemet analizi değildir. Süre için dilimleyicide kontrol et.';
   document.querySelectorAll('.h').forEach(x=>x.classList.toggle('on',x.dataset.m===mod));
-  $('#stl').disabled=$('#mf').disabled=$('#dg').disabled=$('#sabit').disabled=$('#ekle').disabled=false;
+  $('#stl').disabled=$('#mf').disabled=$('#dg').disabled=$('#dmod').disabled=$('#sabit').disabled=$('#ekle').disabled=false;
   $('#temizle').disabled=!yukler.length&&!sabit;
   ciz();destekCiz();
 }
