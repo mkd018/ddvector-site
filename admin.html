@@ -93,7 +93,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   <h3 id="ut">Ürün</h3>
   <label>Ürün adı</label><input id="f_ad" required>
   <div class="g2">
-    <div><label>Kategori</label><input id="f_kat" placeholder="Maket, Anahtarlık..."></div>
+    <div><label>Kategori</label><select id="f_kats" onchange="katSec()"></select><input id="f_kat" placeholder="Yeni kategori adı" style="margin-top:6px"></div>
     <div><label>Tür</label><select id="f_tur"><option>Fiziksel</option><option>Dijital (STL)</option></select></div>
     <div><label>Fiyat (TL) – banka havalesi fiyatı</label><input id="f_fy" type="number" min="0" step="0.01" required></div>
     <div><label>Stok (boş = sınırsız)</label><input id="f_st" type="number" min="0"></div>
@@ -190,10 +190,17 @@ function cizUrun(){
     <a class="btn g s" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(u.klasorUrl)}">Drive</a>
     <button class="btn d s" onclick="sil('${esc(u.id)}')">Sil</button></div></div></div>`).join(''):'<p class="mt">Henüz ürün yok. "Yeni ürün" ile başla.</p>';
 }
+/* kategori: mevcutlardan seç ya da yeni ekle */
+function katDoldur(secili){
+  const l=[...new Set(URUNLER.map(u=>(u.kategori||'').trim()).concat(secili).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
+  $('#f_kats').innerHTML='<option value="">Kategori seç</option>'+l.map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('')+'<option value="__yeni">+ Yeni kategori ekle</option>';
+  $('#f_kats').value=secili;$('#f_kat').value=secili;$('#f_kat').style.display='none';
+}
+function katSec(){const y=$('#f_kats').value==='__yeni';$('#f_kat').style.display=y?'':'none';$('#f_kat').value=y?'':$('#f_kats').value;if(y)$('#f_kat').focus()}
 function formAc(u){
   u=u||{};F={id:u.id||null,mevcut:(u.gorselIdler||[]).slice(),url:(u.gorseller||[]).slice(),yeni:[]};
   $('#ut').textContent=u.id?'Ürünü düzenle':'Yeni ürün';
-  $('#f_ad').value=u.ad||'';$('#f_kat').value=u.kategori||'';$('#f_tur').value=u.tur||'Fiziksel';
+  $('#f_ad').value=u.ad||'';katDoldur(u.kategori||'');$('#f_tur').value=u.tur||'Fiziksel';
   $('#f_fy').value=u.fiyat!=null?u.fiyat:'';$('#f_st').value=u.stok==null?'':u.stok;$('#f_du').value=u.durum||'Aktif';
   $('#f_sh').value=u.shopier||'';$('#f_sa').value=u.sahibinden||'';$('#f_lg').value=u.letgo||'';$('#f_ks').value=u.kisa||'';$('#f_ac').value=u.aciklama||'';$('#f_dos').value='';
   $('#klasor').innerHTML=u.klasorUrl?`3D model dosyalarını Drive'da bu ürünün <b>model</b> klasörüne yükle: <a style="color:var(--tx)" target="_blank" rel="noopener" href="${esc(u.klasorUrl)}">klasörü aç</a>`:'Kaydedince bu ürün için Drive klasörü otomatik oluşur.';

@@ -5,5 +5,6 @@ const INSTAGRAM = 'https://www.instagram.com/ddvector/';
 const TOOLS = [
   { ad: 'Plaka Anahtarlık', acik: 'Plakanı yaz, ölçüleri ayarla, 3D baskıya hazır STL al.', url: 'plaka.html' },
   { ad: 'Logo Anahtarlık', acik: 'Logodan anahtarlık modeli.', url: 'logo.html' },
-  { ad: '3D Anahtarlık Fabrikası', acik: 'Parametrik anahtarlık tasarla, STL indir.', url: 'anahtarlik3d.html' }
+  { ad: '3D Anahtarlık Fabrikası', acik: 'Parametrik anahtarlık tasarla, STL indir.', url: 'anahtarlik3d.html' },
+  { ad: 'Baskı Yönü Bulucu', acik: 'STL yükle: en sağlam, en hızlı ya da en az destekli yönü bul.', url: 'yon.html' }
 ];
