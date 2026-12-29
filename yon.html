@@ -4,90 +4,185 @@
 <script src="ucmf.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:#16171a}
-.k{display:grid;grid-template-columns:340px 1fr;gap:18px;background:#f8f7f3;border:1px solid #d9d6ce;border-radius:18px;padding:16px}
-#v{height:520px;background:#e9ecef;border-radius:12px;overflow:hidden;min-width:0;position:relative}#v canvas{position:absolute}
+.k{display:grid;grid-template-columns:350px 1fr;gap:18px;background:#f8f7f3;border:1px solid #d9d6ce;border-radius:18px;padding:16px}
+#v{height:540px;background:#e9ecef;border-radius:12px;overflow:hidden;min-width:0;position:relative}#v canvas{position:absolute}
 input,select,button{font:inherit;padding:9px;border:1.5px solid #d9d6ce;border-radius:10px;background:#fff;color:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 button{cursor:pointer;font-weight:700;width:100%;margin-top:8px}button:disabled{opacity:.45}.on{background:#ff5a1f;border-color:#ff5a1f;color:#fff}
-.y{display:grid;grid-template-columns:1.3fr .8fr .9fr 34px;gap:5px;margin-top:6px}.y *{min-width:0;padding:7px 4px;margin:0}
+.y{display:grid;grid-template-columns:22px 1.6fr .8fr 34px;align-items:center;gap:5px;margin-top:6px}.y *{min-width:0;padding:7px 4px;margin:0}
 #bilgi{margin-top:10px;font-size:13px;white-space:pre-line}small{color:#6d7077}
 @media(max-width:760px){.k{display:flex;flex-direction:column}#v{order:-1;height:280px}}
 </style></head><body><div class="k"><div>
 <b>1. STL yükle</b> <small>(mm, Z yukarı)</small><input type="file" id="f" accept=".stl" style="width:100%">
+<div class="row">
+  <select id="malzeme" title="Malzeme"><option value="pla">PLA (Z hassas)</option><option value="petg">PETG (orta)</option><option value="abs">ABS (dengeli)</option></select>
+  <select id="aci" title="Destek açısı"><option value="40">Destek: 40°</option><option value="45" selected>Destek: 45°</option><option value="50">Destek: 50°</option><option value="55">Destek: 55°</option></select>
+</div>
 <p style="margin:12px 0 0"><b>2. Yükler</b> <small>(sadece “En sağlam” için)</small></p>
-<small>Çekme/basma: kuvvetin ekseni. Eğilme: parçanın uzandığı eksen. Eksenler yüklediğin modele göre.</small>
-<div id="yukler"></div><button id="ekle">+ Yük ekle</button>
+<small>Butona bas, modelde tıkla ve yön seç.</small>
+<button id="sabit" disabled>📌 Sabit yeri işaretle</button><button id="ekle" disabled>🎯 Yük noktası işaretle</button>
+<button id="temizle" disabled>🧹 Yükleri temizle</button>
+<div id="yukler"></div>
 <p style="margin:12px 0 0"><b>3. Yönü seç</b></p>
 <button class="h" data-m="saglam" disabled>💪 En sağlam</button><button class="h" data-m="hizli" disabled>⚡ En hızlı</button><button class="h" data-m="destek" disabled>🌿 En az destek</button>
-<button id="stl" disabled>📥 STL İndir</button><button id="mf" disabled>🎨 3MF İndir</button>
+<button id="dg" disabled>👁 Destekleri göster</button><button id="stl" disabled>📥 STL İndir</button><button id="mf" disabled>🎨 3MF İndir</button>
 <div id="bilgi"></div></div><div id="v"></div></div>
 <script>
 const $=s=>document.querySelector(s),V=()=>new THREE.Vector3(),Z=new THREE.Vector3(0,0,1);
-const kap=$('#v'),sahne=new THREE.Scene(),kam=new THREE.PerspectiveCamera(40,1,.1,20000),cizici=new THREE.WebGLRenderer({antialias:true,alpha:true});
+const kap=$('#v'),sahne=new THREE.Scene(),kam=new THREE.PerspectiveCamera(40,1,.1,50000),cizici=new THREE.WebGLRenderer({antialias:true,alpha:true});
 kam.up.copy(Z);kap.appendChild(cizici.domElement);
 const kontrol=new THREE.OrbitControls(kam,cizici.domElement),grup=new THREE.Group(),izgara=new THREE.GridHelper(260,26,0x999999,0xcccccc);izgara.rotation.x=Math.PI/2;
-const isik=new THREE.DirectionalLight(0xffffff,.7);isik.position.set(1,-1,2);sahne.add(grup,izgara,isik,new THREE.HemisphereLight(0xffffff,0x555555,.7));
-new ResizeObserver(()=>{kam.aspect=kap.clientWidth/kap.clientHeight;kam.updateProjectionMatrix();cizici.setSize(kap.clientWidth,kap.clientHeight)}).observe(kap);
+const isik=new THREE.DirectionalLight(0xffffff,.75);isik.position.set(1,-1,2);sahne.add(grup,izgara,isik,new THREE.HemisphereLight(0xffffff,0x555555,.7));
+new ResizeObserver(()=>{if(!kap.clientWidth||!kap.clientHeight)return;kam.aspect=kap.clientWidth/kap.clientHeight;kam.updateProjectionMatrix();cizici.setSize(kap.clientWidth,kap.clientHeight)}).observe(kap);
 (function don(){requestAnimationFrame(don);cizici.render(sahne,kam)})();
-let ham=null,mesh=null,yuzler=[],ad='model';
+let ham=null,mesh=null,yuzler=[],ad='model',sonOzet='',sonMod='';
+const MALZEME={pla:1.35,petg:1.15,abs:1.0};
+const esikCos=()=>-Math.cos(THREE.MathUtils.degToRad(+$('#aci').value||45));
 
 function oku(buf){
   const d=new DataView(buf),n=buf.byteLength>=84?d.getUint32(80,true):0,p=[];
   if(n&&84+n*50===buf.byteLength){for(let i=0;i<n;i++)for(let j=0;j<9;j++)p.push(d.getFloat32(96+i*50+j*4,true))}
   else for(const m of new TextDecoder().decode(buf).matchAll(/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g))p.push(+m[1],+m[2],+m[3]);
   if(!p.length||p.length%9||p.some(x=>!isFinite(x)))throw Error('STL okunamadı');
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();g.center();return g;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();g.center();g.computeBoundingSphere();return g;
 }
 function hazirla(){
   const p=ham.attributes.position,a=V(),b=V(),c=V();yuzler=[];
   for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);
     const n=V().subVectors(b,a).cross(V().subVectors(c,a)),alan=n.length()/2;if(alan>0)yuzler.push({n:n.normalize(),m:V().add(a).add(b).add(c).divideScalar(3),alan})}
 }
-/* aday "yukarı" yönleri: 26 ana yön + en büyük düz yüzeylerin tabana geleceği yönler */
+function yumusakNormal(geom,hitPoint,fallback){
+  const pos=geom.attributes.position,a=V(),b=V(),c=V(),m=V(),n=V(),acc=V();
+  const r=Math.max((geom.boundingSphere?.radius||10)*0.08,1),r2=r*r;
+  for(let i=0;i<pos.count;i+=3){a.fromBufferAttribute(pos,i);b.fromBufferAttribute(pos,i+1);c.fromBufferAttribute(pos,i+2);
+    m.addVectors(a,b).add(c).multiplyScalar(1/3);
+    if(m.distanceToSquared(hitPoint)<=r2){n.crossVectors(V().subVectors(b,a),V().subVectors(c,a));acc.add(n)}}
+  return acc.lengthSq()>1e-8?acc.normalize():fallback.clone().normalize();
+}
 function adaylar(){
   const l=[];for(const x of[-1,0,1])for(const y of[-1,0,1])for(const z of[-1,0,1])if(x||y||z)l.push(new THREE.Vector3(x,y,z).normalize());
   const k=new Map();for(const f of yuzler){const s=f.n.toArray().map(v=>Math.round(v*20)).join();const e=k.get(s)||{n:f.n,alan:0};e.alan+=f.alan;k.set(s,e)}
   [...k.values()].sort((a,b)=>b.alan-a.alan).slice(0,30).forEach(e=>l.push(e.n.clone().negate()));return l;
 }
 function olc(u){
-  const p=ham.attributes.position,v=V();let alt=1e9,ust=-1e9,destek=0,taban=0;
+  const p=ham.attributes.position,v=V(),cosE=esikCos();let alt=1e9,ust=-1e9,destek=0,taban=0;
   for(let i=0;i<p.count;i++){const h=v.fromBufferAttribute(p,i).dot(u);if(h<alt)alt=h;if(h>ust)ust=h}
-  for(const f of yuzler){const c=f.n.dot(u);if(c>-.707)continue;const h=f.m.dot(u)-alt;
+  for(const f of yuzler){const c=f.n.dot(u);if(c>cosE)continue;const h=f.m.dot(u)-alt;
     if(h<.3){if(c<-.99)taban+=f.alan}else destek+=f.alan*-c*h}
   return{u,yuk:ust-alt,destek,taban};
 }
-const yukListe=()=>[...document.querySelectorAll('.y')].map(r=>({tip:r.children[0].value,eksen:r.children[1].value,n:+r.children[2].value||0})).filter(y=>y.n>0);
-/* katmanları ayıran yönde (dik) çekme cezalandırılır; basmada etki küçük */
-const zayiflik=(u,l)=>{const t=l.reduce((s,y)=>s+y.n,0);return l.reduce((s,y)=>s+y.n*(y.tip==='Basma'?.15:1)*u[y.eksen]**2,0)/t};
+let sabit=null,yukler=[],bekle='',M=new THREE.Matrix4(),destekAcik=false;
+const isaret=new THREE.Group(),sutun=new THREE.Group();sahne.add(isaret,sutun);
+const kuvvet=y=>y.sec==='bas'?y.n.clone().negate():y.sec==='cek'?y.n.clone():new THREE.Vector3(...y.sec.split(',').map(Number));
+function zayiflik(u,l){
+  const k=MALZEME[$('#malzeme').value]||1;let t=0,top=0;
+  for(const y of l){if(!(y.kg>0))continue;const F=kuvvet(y).normalize(),r=V().subVectors(y.p,sabit).normalize(),e=F.dot(r);
+    const eksen=e*e*F.dot(u)**2*(e<0?.15:1)*k,egilme=(1-e*e)*r.dot(u)**2;top+=y.kg*(eksen+egilme);t+=y.kg}
+  return t?top/t:0;
+}
+function ciz(){
+  isaret.clear();const boy=mesh?mesh.geometry.boundingSphere.radius:10;
+  const top=(p,renk)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(boy*.035),new THREE.MeshBasicMaterial({color:renk,depthTest:false}));m.position.copy(p).applyMatrix4(M);isaret.add(m);return m.position};
+  if(sabit)top(sabit,0x1565c0);
+  for(const y of yukler){const q=top(y.p,0xc62828),d=kuvvet(y).transformDirection(M).normalize(),L=boy*.45;
+    const ok=new THREE.ArrowHelper(d,y.sec==='bas'?q.clone().addScaledVector(d,-L):q,L,0xc62828,L*.3,L*.18);ok.traverse(o=>{if(o.material)o.material.depthTest=false});isaret.add(ok)}
+}
+function liste(){
+  $('#yukler').innerHTML='';yukler.forEach((y,i)=>{const d=document.createElement('div');d.className='y';
+    d.innerHTML=`<b>${i+1}</b><select><option value="bas">Yüzeye bastır</option><option value="cek">Yüzeyden çek</option><option value="1,0,0">+X yönüne</option><option value="-1,0,0">−X yönüne</option><option value="0,1,0">+Y yönüne</option><option value="0,-1,0">−Y yönüne</option><option value="0,0,1">+Z yönüne</option><option value="0,0,-1">−Z yönüne</option></select><input type="number" min="0" value="${y.kg}" title="Yük (kg)"><button>×</button>`;
+    d.children[1].value=y.sec;d.children[1].onchange=e=>{y.sec=e.target.value;ciz();if(sonMod==='saglam')bul('saglam')};
+    d.children[2].oninput=e=>{y.kg=+e.target.value;if(sonMod==='saglam')bul('saglam')};
+    d.children[3].onclick=()=>{yukler.splice(i,1);liste();ciz()};$('#yukler').appendChild(d)});
+  $('#temizle').disabled=!yukler.length&&!sabit;
+}
+function sec(t){bekle=bekle===t?'':t;$('#sabit').classList.toggle('on',bekle==='sabit');$('#ekle').classList.toggle('on',bekle==='yuk')}
+$('#sabit').onclick=()=>sec('sabit');$('#ekle').onclick=()=>sec('yuk');
+$('#temizle').onclick=()=>{sabit=null;yukler=[];bekle='';sec('');liste();ciz()};
+let bas=null;cizici.domElement.addEventListener('pointerdown',e=>bas=[e.clientX,e.clientY]);
+cizici.domElement.addEventListener('pointerup',e=>{
+  if(!bekle||!mesh||!bas||Math.hypot(e.clientX-bas[0],e.clientY-bas[1])>5)return;
+  const k=cizici.domElement.getBoundingClientRect(),ray=new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2((e.clientX-k.left)/k.width*2-1,1-(e.clientY-k.top)/k.height*2),kam);
+  const h=ray.intersectObject(mesh)[0];if(!h)return;
+  const T=M.clone().invert(),p=h.point.clone().applyMatrix4(T);
+  const n=yumusakNormal(mesh.geometry,h.point,h.face.normal).transformDirection(T).normalize();
+  if(bekle==='sabit')sabit=p;else{yukler.push({p,n,sec:'bas',kg:10});liste()}
+  sec(bekle);ciz();
+});
+function destekCiz(){
+  sutun.clear();if(!mesh)return;
+  const g=mesh.geometry,p=g.attributes.position,renk=new Float32Array(p.count*3),a=V(),b=V(),c=V(),cosE=esikCos();
+  const tris=[],grid=new Map(),cell=2.0;
+  for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);
+    const n=V().subVectors(b,a).cross(V().subVectors(c,a)).normalize(),m=V().add(a).add(b).add(c).divideScalar(3);
+    tris.push({i,n,m});const key=`${Math.floor(m.x/cell)},${Math.floor(m.y/cell)}`;
+    if(!grid.has(key))grid.set(key,[]);grid.get(key).push(m.z)}
+  let dSay=0;const cizgi=[];
+  for(const t of tris){
+    let d=false;
+    if(destekAcik&&t.n.z<cosE&&t.m.z>.3){
+      const gx=Math.floor(t.m.x/cell),gy=Math.floor(t.m.y/cell);let oc=false;
+      for(let dx=-1;dx<=1&&!oc;dx++)for(let dy=-1;dy<=1&&!oc;dy++){
+        const zs=grid.get(`${gx+dx},${gy+dy}`);if(!zs)continue;
+        for(const z of zs)if(z<t.m.z-.6){oc=true;break}}
+      d=!oc;
+    }
+    for(let j=0;j<3;j++)renk.set(d?[.85,.1,.1]:[1,.48,.27],(t.i+j)*3);
+    if(d){cizgi.push([t.m.x,t.m.y,t.m.z]);dSay++}
+  }
+  g.setAttribute('color',new THREE.BufferAttribute(renk,3));mesh.material.vertexColors=true;mesh.material.color.set(0xffffff);mesh.material.needsUpdate=true;
+  mesh.material.transparent=destekAcik;mesh.material.opacity=destekAcik?.75:1;
+  $('#bilgi').textContent=sonOzet+(destekAcik?`\nDestekli üçgen: ${dSay} (kırmızı yüzey + yeşil çizgi)`:'');
+  if(!cizgi.length)return;const adim=Math.ceil(cizgi.length/1500),pts=[];
+  for(let i=0;i<cizgi.length;i+=adim){const[x,y,z]=cizgi[i];pts.push(x,y,0,x,y,z)}
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+  sutun.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x2e7d32})));
+}
+$('#dg').onclick=()=>{destekAcik=!destekAcik;$('#dg').classList.toggle('on',destekAcik);destekCiz()};
+$('#aci').onchange=()=>{if(ham)bul(sonMod||'destek')};
+$('#malzeme').onchange=()=>{if(ham&&sonMod==='saglam')bul('saglam')};
 function bul(mod){
-  const yl=yukListe();
-  if(mod==='saglam'&&!yl.length)return $('#bilgi').textContent='Önce en az bir yük ekle.';
+  const yl=yukler.filter(y=>y.kg>0);
+  if(mod==='saglam'&&(!yl.length||!sabit))return $('#bilgi').textContent='Önce sabit yeri ve en az bir yük noktasını işaretle.';
   const l=adaylar().map(olc),mD=Math.max(...l.map(o=>o.destek))||1,mY=Math.max(...l.map(o=>o.yuk))||1,mT=Math.max(...l.map(o=>o.taban))||1;
   for(const o of l){const d=o.destek/mD,y=o.yuk/mY,t=1-o.taban/mT;
     o.puan=mod==='destek'?d+.03*t+.01*y:mod==='hizli'?.65*y+.3*d+.05*t:zayiflik(o.u,yl)+.08*d+.04*t}
-  l.sort((a,b)=>a.puan-b.puan);goster(l[0],mod,yl);
+  l.sort((a,b)=>a.puan-b.puan);goster(l[0],mod,yl,l.slice(0,3));
 }
-function goster(o,mod,yl){
-  grup.clear();const g=ham.clone();g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(o.u,Z));g.computeBoundingBox();
-  const b=g.boundingBox;g.translate(-(b.min.x+b.max.x)/2,-(b.min.y+b.max.y)/2,-b.min.z);g.computeVertexNormals();
+function goster(o,mod,yl,top3=[]){
+  sonMod=mod;grup.clear();const g=ham.clone();g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(o.u,Z)));g.computeBoundingBox();
+  const b=g.boundingBox,kay=new THREE.Vector3(-(b.min.x+b.max.x)/2,-(b.min.y+b.max.y)/2,-b.min.z);g.translate(kay.x,kay.y,kay.z);
+  M.makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(o.u,Z)).setPosition(kay);g.computeVertexNormals();
   mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xff7a45,roughness:.6}));grup.add(mesh);
-  g.computeBoundingSphere();const r=g.boundingSphere.radius;kam.position.set(r*2,-r*2.4,r*1.8);kontrol.target.set(0,0,o.yuk/2);kontrol.update();
+  g.computeBoundingSphere();const r=g.boundingSphere.radius;
+  izgara.scale.setScalar(Math.max(r/65,0.2));
+  kam.position.set(r*2,-r*2.4,r*1.8);kontrol.target.set(0,0,o.yuk/2);kontrol.update();
   let s=`Yükseklik: ${o.yuk.toFixed(1)} mm\nTablaya değen alan: ${(o.taban/100).toFixed(1)} cm²\nDestek hacmi (kaba): ${(o.destek/1000).toFixed(1)} cm³`;
-  if(mod==='saglam')s+=`\nKatmana dik gelen yük oranı: %${Math.round(zayiflik(o.u,yl)*100)} (az olan iyi)`;
+  if(mod==='saglam')s+=`\nKatmana dik gelen yük oranı: %${Math.round(zayiflik(o.u,yl)*100)} (${$('#malzeme').value.toUpperCase()})`;
+  if(top3.length>1)s+='\nAday puanları: '+top3.map((x,i)=>`#${i+1}:${x.puan.toFixed(2)}`).join(' ');
   if(o.taban<50)s+='\n⚠️ Taban alanı küçük, brim kullan.';
-  $('#bilgi').textContent=s+'\n\nBu tahmindir, mukavemet analizi değildir. Süre için dilimleyicide kontrol et.';
-  document.querySelectorAll('.h').forEach(x=>x.classList.toggle('on',x.dataset.m===mod));$('#stl').disabled=$('#mf').disabled=false;
+  sonOzet=s+'\n\nBu tahmindir, mukavemet analizi değildir. Süre için dilimleyicide kontrol et.';
+  document.querySelectorAll('.h').forEach(x=>x.classList.toggle('on',x.dataset.m===mod));
+  $('#stl').disabled=$('#mf').disabled=$('#dg').disabled=$('#sabit').disabled=$('#ekle').disabled=false;
+  $('#temizle').disabled=!yukler.length&&!sabit;
+  ciz();destekCiz();
 }
 $('#f').onchange=async e=>{const f=e.target.files[0];if(!f)return;
-  try{ham=oku(await f.arrayBuffer());hazirla();ad=f.name.replace(/\.stl$/i,'');document.querySelectorAll('.h').forEach(x=>x.disabled=false);
+  try{ham=oku(await f.arrayBuffer());sabit=null;yukler=[];bekle='';sonMod='';liste();hazirla();ad=f.name.replace(/\.stl$/i,'');document.querySelectorAll('.h').forEach(x=>x.disabled=false);
     goster(olc(Z.clone()),'');}catch(x){$('#bilgi').textContent=x.message}};
-$('#ekle').onclick=()=>{const d=document.createElement('div');d.className='y';
-  d.innerHTML='<select><option>Çekme</option><option>Eğilme</option><option>Basma</option></select><select><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select><input type="number" min="0" value="10" title="Yük (kg)"><button>×</button>';
-  d.lastChild.onclick=()=>d.remove();$('#yukler').appendChild(d)};
-$('#ekle').click();
 document.querySelectorAll('.h').forEach(b=>b.onclick=()=>bul(b.dataset.m));
-$('#stl').onclick=()=>{const p=mesh.geometry.attributes.position,n=p.count/3,buf=new ArrayBuffer(84+n*50),d=new DataView(buf),v=[V(),V(),V()];d.setUint32(80,n,true);
+$('#stl').onclick=()=>{
+  if(!mesh)return;
+  const p=mesh.geometry.attributes.position,n=p.count/3,buf=new ArrayBuffer(84+n*50),d=new DataView(buf),v=[V(),V(),V()];d.setUint32(80,n,true);
   for(let i=0;i<n;i++){v.forEach((q,j)=>q.fromBufferAttribute(p,i*3+j));const nr=V().subVectors(v[1],v[0]).cross(V().subVectors(v[2],v[0])).normalize();
     [nr,...v].forEach((q,j)=>q.toArray().forEach((x,k)=>d.setFloat32(84+i*50+j*12+k*4,x,true)))}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));a.download=ad+'_yonlu.stl';a.click()};
-$('#mf').onclick=()=>indir3MF(grup,ad);
+  const url=URL.createObjectURL(new Blob([buf],{type:'application/octet-stream'}));
+  const a=document.createElement('a');a.href=url;a.download=ad+'_yonlu.stl';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('#mf').onclick=()=>{
+  if(!mesh)return;
+  if(typeof indir3MF!=='function'){$('#bilgi').textContent='3MF dışa aktarıcı (ucmf.js) bulunamadı.';return;}
+  indir3MF(grup,ad);
+};
 </script></body></html>
