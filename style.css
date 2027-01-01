@@ -136,3 +136,7 @@ details p{margin:10px 0 0;color:var(--mt);max-width:640px}
 /* === ana görsel: arka planı temizlenmiş maket === */
 .hero img.maket{mix-blend-mode:normal;height:auto;max-width:820px;filter:drop-shadow(0 22px 18px rgba(0,0,0,.22))}
 @media(max-width:820px){.hero img.maket{max-width:100%}}
+
+/* === fotoğraf kartı (kesilmemiş) === */
+.hero img.maket{animation:none;border-radius:22px;max-width:760px;filter:none;border:1px solid var(--ln);box-shadow:0 30px 60px -28px rgba(22,23,26,.45)}
+@media(max-width:820px){.hero img.maket{max-width:100%}}
